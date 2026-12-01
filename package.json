@@ -68,8 +68,8 @@
   },
   "dependencies": {
     "@maxmind/geoip2-node": "^7.1.0",
-    "@strapi/utils": "^5.0.0",
-    "sanitize-html": "^2.18.0"
+    "@strapi/utils": "^5.50.0",
+    "sanitize-html": "^2.18.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
