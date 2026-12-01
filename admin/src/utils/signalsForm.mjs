@@ -31,6 +31,7 @@ export const SIGNALS_FORM_DEFAULTS = Object.freeze({
   hasGenericWebhook: false,
   genericWebhookHint: null,
   hasGenericWebhookSecret: false,
+  enableInAppEvents: false,
   sessionIpAnonymize: false,
 });
 

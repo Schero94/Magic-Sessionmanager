@@ -14,8 +14,15 @@
  * - Discord and Slack keep their message format; events other than the
  *   sign-in events get a short message with the same fields.
  * - Delivery never runs on the request path: `emit` queues and returns.
+ * - In-process events (4.24, `enableInAppEvents`): the selected events that
+ *   belong to a security log event also go out on `strapi.eventHub` as
+ *   `magic-sessionmanager.<event>` with the signed webhook's body shape
+ *   (`{ id, event, createdAt, data }`), for host code such as a Novu
+ *   trigger. Listener errors are caught and logged; they never reach the
+ *   sign-in or the other deliveries.
  */
 
+const crypto = require('node:crypto');
 const { decryptToken } = require('../utils/encryption');
 const { getPluginSettings } = require('../utils/settings-loader');
 const { resolveDetectionSettings } = require('../utils/detection-settings');
@@ -41,6 +48,17 @@ const EVENT_OF_SECURITY_EVENT = Object.freeze({
   'user.sign-in.impossible-travel': 'login.impossible_travel',
   'user.not-me': 'user.not_me',
 });
+
+/** Prefix of the in-process events on `strapi.eventHub`. */
+const IN_APP_EVENT_PREFIX = 'magic-sessionmanager.';
+
+/**
+ * Webhook events that also go out in-process: the ones that belong to a
+ * security log event. The sign-in events of the login alerts
+ * (`login.success`, `login.suspicious`, `login.new_location`) are not among
+ * them.
+ */
+const IN_APP_EVENTS = Object.freeze([...new Set(Object.values(EVENT_OF_SECURITY_EVENT))]);
 
 /** Human titles for Discord and Slack messages of non-sign-in events. */
 const CHAT_TITLES = Object.freeze({
@@ -184,8 +202,37 @@ module.exports = ({ strapi }) => {
     };
   };
 
+  /**
+   * Emits one in-process event on `strapi.eventHub`. Not awaited, so a slow
+   * listener never holds a delivery slot; a listener that throws or rejects
+   * is logged (error name only, the message may carry listener data) and
+   * never rethrown. Listeners get their own copy of the data.
+   *
+   * @param {string} event Webhook event.
+   * @param {Record<string, unknown>} data Payload data (see `dataOf`).
+   * @returns {void}
+   */
+  const emitInApp = (event, data) => {
+    const hub = strapi.eventHub;
+    if (!hub || typeof hub.emit !== 'function') return;
+    const name = `${IN_APP_EVENT_PREFIX}${event}`;
+    const payload = {
+      id: crypto.randomUUID(),
+      event,
+      createdAt: new Date().toISOString(),
+      data: structuredClone(data),
+    };
+    Promise.resolve()
+      .then(() => hub.emit(name, payload))
+      .catch((err) => {
+        log.warn(`[webhooks] A listener of ${name} failed (${err?.name || 'Error'})`);
+      });
+  };
+
   const service = {
     EVENT_OF_SECURITY_EVENT,
+    IN_APP_EVENT_PREFIX,
+    IN_APP_EVENTS,
 
     /**
      * Whether an event is selected.
@@ -199,8 +246,9 @@ module.exports = ({ strapi }) => {
     },
 
     /**
-     * Queues an event for the signed webhook and, for non-sign-in events,
-     * Discord and Slack. Sign-in events (`login.success`, `login.suspicious`,
+     * Queues an event for the signed webhook, the in-process event (when
+     * `enableInAppEvents` is on) and, for non-sign-in events, Discord and
+     * Slack. Sign-in events (`login.success`, `login.suspicious`,
      * `login.new_location`) reach Discord and Slack through the login alerts
      * with their richer message. Returns at once.
      *
@@ -216,6 +264,9 @@ module.exports = ({ strapi }) => {
         if (!service.isSelected(settings, event)) return;
         const data = dataOf(settings, input);
         const detection = resolveDetectionSettings(settings);
+        if (detection.enableInAppEvents && IN_APP_EVENTS.includes(event)) {
+          emitInApp(event, data);
+        }
         const secret = secretOf(settings);
         if (detection.genericWebhookEnabled && detection.genericWebhookUrl && secret) {
           const request = buildSignedRequest({ event, data, secret });

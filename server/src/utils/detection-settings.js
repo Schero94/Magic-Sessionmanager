@@ -64,6 +64,9 @@ const DETECTION_DEFAULTS = Object.freeze({
   webhookEvents: DEFAULT_WEBHOOK_EVENTS,
   genericWebhookEnabled: false,
   genericWebhookUrl: '',
+  // 4.24: the selected security events also go out in-process on
+  // `strapi.eventHub` as `magic-sessionmanager.<event>` (services/webhooks.js).
+  enableInAppEvents: false,
   sessionIpAnonymize: false,
 });
 
@@ -71,7 +74,7 @@ const DETECTION_KEYS = Object.freeze(Object.keys(DETECTION_DEFAULTS));
 
 /**
  * Detection keys that need `settings.update` to change: where sign-in data
- * is sent (signed webhook, event selection), whether a sign-in is ended
+ * is sent (signed webhook, in-process events, event selection), whether a sign-in is ended
  * (impossible travel) and whether full IP addresses are kept. The two alert
  * email switches stay with plugin access, like the other alert emails.
  */
@@ -84,6 +87,7 @@ const PROTECTED_DETECTION_KEYS = Object.freeze([
   'genericWebhookEnabled',
   'genericWebhookUrl',
   'genericWebhookSecret',
+  'enableInAppEvents',
   'sessionIpAnonymize',
 ]);
 
@@ -97,6 +101,7 @@ const BOOLEAN_KEYS = Object.freeze([
   'alertOnImpossibleTravel',
   'impossibleTravelEnabled',
   'genericWebhookEnabled',
+  'enableInAppEvents',
   'sessionIpAnonymize',
 ]);
 

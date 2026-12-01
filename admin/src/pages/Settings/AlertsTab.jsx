@@ -9,6 +9,7 @@ import { fieldHasError } from './settingsTabs.mjs';
 import EmailTemplatesCard from './EmailTemplatesCard';
 import WebhookUrlField from './WebhookUrlField';
 import SignedWebhookCard from './SignedWebhookCard';
+import InAppEventsCard from './InAppEventsCard';
 import WebhookEventsCard from './WebhookEventsCard';
 import { SettingsTabLink } from './SettingsNavigation';
 import {
@@ -327,6 +328,8 @@ const AlertsTab = ({ form }) => {
       <WebhookEventsCard form={form} />
 
       <SignedWebhookCard form={form} />
+
+      <InAppEventsCard form={form} />
     </Flex>
   );
 };

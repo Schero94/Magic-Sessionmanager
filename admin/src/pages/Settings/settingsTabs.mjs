@@ -98,6 +98,7 @@ export const SETTINGS_TAB_FIELDS = Object.freeze({
     'genericWebhookEnabled',
     'genericWebhookUrl',
     'genericWebhookSecret',
+    'enableInAppEvents',
   ],
   'data-retention': [
     'retentionDays',
@@ -164,6 +165,7 @@ export const SETTINGS_FIELD_LABELS = Object.freeze({
   genericWebhookEnabled: ['settings.signedWebhook.enable.label', 'Send to the signed webhook'],
   genericWebhookUrl: ['settings.signedWebhook.url.label', 'Webhook URL'],
   genericWebhookSecret: ['settings.signedWebhook.secret.label', 'Signing secret'],
+  enableInAppEvents: ['settings.inAppEvents.enable.label', 'Emit in-process events'],
   sessionIpAnonymize: ['settings.config.privacy.shortIp.label', 'Shorten IP addresses of sessions'],
   trustedProxies: ['settings.config.clientIp.trustProxy.label', 'Trusted proxies'],
   blockSuspiciousSessions: [

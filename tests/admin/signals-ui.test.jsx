@@ -9,6 +9,7 @@ import { act } from 'react';
 import { network, permission, renderStrict, settle } from './harness/index.jsx';
 import WebhookEventsCard from '../../admin/src/pages/Settings/WebhookEventsCard';
 import SignedWebhookCard from '../../admin/src/pages/Settings/SignedWebhookCard';
+import InAppEventsCard from '../../admin/src/pages/Settings/InAppEventsCard';
 
 const ACCESS = permission('plugin::magic-sessionmanager.access');
 
@@ -145,5 +146,33 @@ test('signed webhook, events and travel are read-only without Change protected s
     assert.deepEqual(changes, []);
   } finally {
     await handle.unmount();
+  }
+});
+
+test('in-process events: the switch names the event prefix, toggles the setting and is protected', async () => {
+  const { form, changes } = fakeForm({ enableInAppEvents: false });
+  const handle = await renderStrict(<InAppEventsCard form={form} />, { permissions: [ACCESS] });
+  try {
+    assert.match(handle.container.textContent, /magic-sessionmanager\.login\.new_device/);
+    const toggle = handle.container.querySelector('[role="switch"]');
+    assert.equal(toggle.getAttribute('aria-label'), 'Emit in-process events');
+    await act(async () => toggle.click());
+    assert.deepEqual(changes.at(-1), ['enableInAppEvents', true]);
+  } finally {
+    await handle.unmount();
+  }
+
+  const locked = fakeForm({ enableInAppEvents: true });
+  locked.form.canChangeProtected = false;
+  const second = await renderStrict(<InAppEventsCard form={locked.form} />, {
+    permissions: [ACCESS],
+  });
+  try {
+    assert.match(second.container.textContent, /Read-only for your role/);
+    const toggle = second.container.querySelector('[role="switch"]');
+    assert.ok(toggle.disabled === true || toggle.getAttribute('aria-disabled') === 'true');
+    assert.equal(locked.changes.length, 0);
+  } finally {
+    await second.unmount();
   }
 });
