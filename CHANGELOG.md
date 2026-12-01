@@ -1,4 +1,10 @@
-## [Unreleased]
+# [4.24.0](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.23.2...v4.24.0) (2026-12-01)
+
+
+### Features
+
+* in-process events on strapi.eventHub for host code (e.g. Novu) ([#54](https://github.com/Schero94/Magic-Sessionmanager/issues/54)) ([92ca2cb](https://github.com/Schero94/Magic-Sessionmanager/commit/92ca2cb75ab69fcd90fb2955afcd549960cb4161))
+
 
 Release type: minor (`feat`).
 
