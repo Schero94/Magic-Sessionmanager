@@ -288,14 +288,16 @@ async function runSignInSignals({
   const plugin = strapi.plugin('magic-sessionmanager');
   const emails = settings.enableEmailAlerts === true;
   // A webhook only counts when one is set up, so the default event
-  // selection alone never turns detection on.
-  const hasWebhookTarget =
+  // selection alone never turns detection on. In-process events (4.24) are
+  // a target of their own: host code listens on strapi.eventHub.
+  const hasEventTarget =
+    detection.enableInAppEvents ||
     (detection.genericWebhookEnabled && !!detection.genericWebhookUrl) ||
     (settings.enableWebhooks === true &&
       !!(settings.discordWebhookUrl || settings.slackWebhookUrl));
   const wantNewDevice =
     (emails && detection.alertOnNewDevice) ||
-    (hasWebhookTarget && detection.webhookEvents.includes('login.new_device'));
+    (hasEventTarget && detection.webhookEvents.includes('login.new_device'));
   const wantTravel = detection.impossibleTravelEnabled;
   if ((!wantNewDevice && !wantTravel) || !session?.documentId) return outcome;
 

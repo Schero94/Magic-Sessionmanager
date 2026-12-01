@@ -630,6 +630,39 @@ export default ({ env }) => ({
 });
 ```
 
+### In-process events (e.g. Novu)
+
+Alerts › **In-process events** (`enableInAppEvents`, off) emits the selected events on Strapi's own event hub, so your Strapi code can react without a webhook, for example to start a [Novu](https://novu.co) notification. Nothing leaves the server. Changing it needs **Change protected settings**.
+
+- **Names:** `magic-sessionmanager.<event>` for the events that belong to a security log event: `login.new_device`, `login.impossible_travel`, `login.failed`, `login.refused`, `lockout`, `lockout.lifted`, `session.limit`, `password.changed` and `user.not_me`. Only the events selected under **Events to send** are emitted. The login-alert events (`login.success`, `login.suspicious`, `login.new_location`) stay with Discord, Slack and the signed webhook.
+- **Payload:** the body of the signed webhook as an object, `{ id, event, createdAt, data }`, where `data` is `{ user: { documentId } | null, ip, userAgent, location: { country, city } | null, details }`. `ip` follows the security log options (not stored, or shortened). Each emit gets its own copy.
+- **New-device detection** runs when this switch is on and `login.new_device` is selected, without alert emails or a webhook. Impossible travel keeps its own switch.
+- **Off the request path.** Events are emitted from the plugin's background delivery queue; the sign-in never waits for a listener. A listener that throws or rejects is logged with the event name and never breaks a sign-in. Strapi runs the listeners of one event one after the other and stops at the first error, so catch errors in your own listener.
+
+```js
+// src/index.js of your Strapi app (Novu Node SDK `@novu/api`)
+const { Novu } = require('@novu/api');
+
+module.exports = {
+  bootstrap({ strapi }) {
+    const novu = new Novu({ secretKey: process.env.NOVU_SECRET_KEY });
+    strapi.eventHub.on('magic-sessionmanager.login.new_device', async (e) => {
+      try {
+        await novu.trigger({
+          workflowId: 'new-device',
+          to: { subscriberId: e.data.user.documentId },
+          payload: e.data,
+        });
+      } catch (err) {
+        strapi.log.warn(`Novu trigger failed: ${err.message}`);
+      }
+    });
+  },
+};
+```
+
+Database lifecycle hooks on the plugin's tables (`strapi.db.lifecycles.subscribe({ models: ['plugin::magic-sessionmanager.security-event'], ... })`) are not a supported API: the security log queues events and writes them in batches with `createMany`, so `afterCreate` never fires for them. Use the in-process events instead.
+
 ---
 
 ## Content API
@@ -790,7 +823,7 @@ The **Admin panel sessions** routes need two more permissions, which only the Su
 
 **What the admin panel view shows about other admins (4.17).** Names, emails and roles of admins are Strapi's own user data. The Admin panel view and the sign-in history return them only to roles that may also read them in Settings › Users: email and name need Strapi's **Read** permission on Users (`admin::users.read`), role names need it or **Read** on Roles (`admin::roles.read`). Without them the list shows "Admin #12", "Email hidden" and "Hidden" (roles), and the search matches the admin id only. Every admin always sees their own row. Grant `admin::users.read` to roles that should keep seeing names and emails.
 
-**Protected settings (4.17).** `PUT /settings` still needs only `access`, so roles that change the session, login-protection, alert-email and retention options keep working. Changing a protected key needs **Change protected settings** as well, else 403 with `error.details.reason: "settings-update-permission"`: `enableGeolocation`, `geoIpProvider`, `geoLookupFailureMode`, `geoIpDatabasePath`, `enableWebhooks`, `discordWebhookUrl`, `slackWebhookUrl`, every security log key (those also keep needing **View admin activity**, reason `admin-activity-permission`) and the sign-in and session policy keys (`maxFailedLoginsPerAccount`, `lockoutWindowMinutes`, `lockoutDurationMinutes`, `lockoutTrustedAddresses`, `lockoutNotifyUser`, `recordUserSignInEvents`, `maxSessionsPerUser`, `sessionLimitPolicy`, `endOtherSessionsOnPasswordChange`, `roleRules`), and the detection and integration keys (`impossibleTravelEnabled`, `impossibleTravelSpeedKmh`, `impossibleTravelMinDistanceKm`, `impossibleTravelAction`, `webhookEvents`, `genericWebhookEnabled`, `genericWebhookUrl`, `genericWebhookSecret`, `sessionIpAnonymize`), and `impersonationEnabled` (4.20), and since 4.22.1 `trustedProxies`, `maxFailedLogins` (the IP threshold) and `emailTemplates` (the alert texts go to app users from your address). The new-device and impossible-travel email switches stay with `access`, like the other alert emails. Sending a protected key back with its stored value is not a change, so these roles can still save the whole form. The admin UI shows these controls read-only for them.
+**Protected settings (4.17).** `PUT /settings` still needs only `access`, so roles that change the session, login-protection, alert-email and retention options keep working. Changing a protected key needs **Change protected settings** as well, else 403 with `error.details.reason: "settings-update-permission"`: `enableGeolocation`, `geoIpProvider`, `geoLookupFailureMode`, `geoIpDatabasePath`, `enableWebhooks`, `discordWebhookUrl`, `slackWebhookUrl`, every security log key (those also keep needing **View admin activity**, reason `admin-activity-permission`) and the sign-in and session policy keys (`maxFailedLoginsPerAccount`, `lockoutWindowMinutes`, `lockoutDurationMinutes`, `lockoutTrustedAddresses`, `lockoutNotifyUser`, `recordUserSignInEvents`, `maxSessionsPerUser`, `sessionLimitPolicy`, `endOtherSessionsOnPasswordChange`, `roleRules`), and the detection and integration keys (`impossibleTravelEnabled`, `impossibleTravelSpeedKmh`, `impossibleTravelMinDistanceKm`, `impossibleTravelAction`, `webhookEvents`, `genericWebhookEnabled`, `genericWebhookUrl`, `genericWebhookSecret`, `enableInAppEvents`, `sessionIpAnonymize`), and `impersonationEnabled` (4.20), and since 4.22.1 `trustedProxies`, `maxFailedLogins` (the IP threshold) and `emailTemplates` (the alert texts go to app users from your address). The new-device and impossible-travel email switches stay with `access`, like the other alert emails. Sending a protected key back with its stored value is not a change, so these roles can still save the whole form. The admin UI shows these controls read-only for them.
 
 | Method   | Path                                                           | Admin UI action                                                                                                                                                                                                                                                                                                                                                                                              |
 | -------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

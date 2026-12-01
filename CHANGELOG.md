@@ -1,3 +1,15 @@
+## [Unreleased]
+
+Release type: minor (`feat`).
+
+### Features
+
+* **In-process events for host code.** New setting **In-process events** (`enableInAppEvents`, off, Configuration › Alerts). When on, every selected event that belongs to a security log event (`login.new_device`, `login.impossible_travel`, `login.failed`, `login.refused`, `lockout`, `lockout.lifted`, `session.limit`, `password.changed`, `user.not_me`) is also emitted on `strapi.eventHub` as `magic-sessionmanager.<event>`, with the signed webhook body `{ id, event, createdAt, data }`. Host code can trigger notifications (for example Novu) without a webhook. Emits run off the request path; listener errors are caught and logged. The switch counts as a target for new-device detection, so `login.new_device` works without alert emails or a webhook. It is a protected setting (**Change protected settings**).
+
+### Migration
+
+* None. The setting is off by default. DB lifecycle hooks on the plugin's tables (for example `afterCreate` on `plugin::magic-sessionmanager.security-event`) never fired for security events, which are written in batches; use the in-process events instead.
+
 ## [4.23.2](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.23.1...v4.23.2) (2026-11-25)
 
 
