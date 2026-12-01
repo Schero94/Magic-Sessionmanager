@@ -1,4 +1,10 @@
-## [Unreleased]
+## [4.24.1](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.24.0...v4.24.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** raise runtime dependency floors and ship the 2026-12-01 security fixes ([#60](https://github.com/Schero94/Magic-Sessionmanager/issues/60)) ([8f6350a](https://github.com/Schero94/Magic-Sessionmanager/commit/8f6350a530586d89889724ddc3cfb4799221b131))
+
 
 Release type: patch (`fix(deps)`).
 
