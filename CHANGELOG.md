@@ -1,4 +1,10 @@
-## [Unreleased]
+## [4.24.2](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.24.1...v4.24.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** patch dompurify, tar and minimatch advisories (2026-12-07) ([#61](https://github.com/Schero94/Magic-Sessionmanager/issues/61)) ([d683999](https://github.com/Schero94/Magic-Sessionmanager/commit/d683999a40fe049c84a715f5d6d0cc363052ec72))
+
 
 ### Security (development dependencies only, no change to the published package)
 
