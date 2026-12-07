@@ -1177,7 +1177,7 @@
   "impersonation.tab.backToMyAdmin": "Retour à mon panneau d’administration",
   "impersonation.tab.close": "Fermer l’onglet",
   "impersonation.signIn.unsupported.lifespan": "Indisponible : la durée de vie du jeton d’accès administrateur est inférieure à 15 minutes.",
-  "impersonation.signIn.unsupported.version": "Indisponible sur Strapi {version} : cette version du plugin a été testée avec Strapi 5.50 à 5.64. Mettez le plugin à jour pour l’utiliser.",
+  "impersonation.signIn.unsupported.version": "Indisponible sur Strapi {version} : cette version du plugin a été testée avec Strapi 5.50 à 5.65. Mettez le plugin à jour pour l’utiliser.",
   "impersonation.signIn.error.start": "La connexion n’a pas pu être lancée.",
   "impersonation.signIn.error.unsupported": "La connexion en tant qu’un autre administrateur n’est pas disponible sur cette version de Strapi.",
   "impersonation.signIn.error.self": "Vous ne pouvez pas vous connecter en tant que vous-même.",

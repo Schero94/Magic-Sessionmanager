@@ -560,14 +560,14 @@ test(
 
     await t.test('an untested Strapi release switches the feature off', async () => {
       const real = app.config.get('info.strapi');
-      app.config.set('info.strapi', '5.65.0');
+      app.config.set('info.strapi', '5.66.0');
       try {
         const status = await request('GET', '/magic-sessionmanager/impersonation/status', {
           token: superA.token,
         });
         assert.deepEqual(status.body.data.adminSignIn, {
           supported: false,
-          version: '5.65.0',
+          version: '5.66.0',
           reason: 'untested-version',
           durations: [15, 30],
         });
