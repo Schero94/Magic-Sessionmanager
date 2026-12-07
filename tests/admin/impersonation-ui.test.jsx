@@ -520,7 +520,7 @@ test('Sign in as: offered next to View permissions, disabled with the reason on 
   } finally {
     await handle.unmount();
   }
-  const reason = 'Not available on Strapi 5.65.0: tested with 5.50 to 5.64.';
+  const reason = 'Not available on Strapi 5.66.0: tested with 5.50 to 5.65.';
   const off = await renderStrict(
     <AdminTable
       admins={[ADMIN_ROW]}

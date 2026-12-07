@@ -1177,7 +1177,7 @@
   "impersonation.tab.backToMyAdmin": "Back to my admin panel",
   "impersonation.tab.close": "Close tab",
   "impersonation.signIn.unsupported.lifespan": "Not available: the admin access token lifespan is shorter than 15 minutes.",
-  "impersonation.signIn.unsupported.version": "Not available on Strapi {version}: this plugin release was tested with Strapi 5.50 to 5.64. Update the plugin to use it.",
+  "impersonation.signIn.unsupported.version": "Not available on Strapi {version}: this plugin release was tested with Strapi 5.50 to 5.65. Update the plugin to use it.",
   "impersonation.signIn.error.start": "The sign-in could not be started.",
   "impersonation.signIn.error.unsupported": "Signing in as another admin is not available on this Strapi version.",
   "impersonation.signIn.error.self": "You cannot sign in as yourself.",

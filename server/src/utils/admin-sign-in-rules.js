@@ -14,7 +14,10 @@
  * `POST /admin/access-token` through the global `fetch`, and logs every tab
  * out when `localStorage.isLoggedIn` is removed (`features/Auth.mjs`). None
  * of this is public API. It is identical in 5.50.0, 5.58.0 and 5.64.0
- * (checked 2026-11-25). On a release the plugin was not tested against, the
+ * (checked 2026-11-25) and in 5.65.0 (checked 2026-12-07: `reducer.mjs` and
+ * `features/Auth.mjs` unchanged; `getFetchClient.mjs` only merges optional
+ * header providers, still taking the token from `getToken`, and keeps
+ * refreshing through `/admin/access-token`). On a release the plugin was not tested against, the
  * feature switches itself off instead of guessing.
  */
 
@@ -24,7 +27,7 @@ const { REASON_MAX, REASON_MIN, cleanReason, normalizePath } = require('./impers
 const ADMIN_SIGN_IN_ACTION = 'plugin::magic-sessionmanager.impersonate.admins.sign-in';
 
 /** Strapi releases the impersonation tab was tested against (inclusive). */
-const TESTED_STRAPI = Object.freeze({ major: 5, minMinor: 50, maxMinor: 64 });
+const TESTED_STRAPI = Object.freeze({ major: 5, minMinor: 50, maxMinor: 65 });
 
 /** Durations of an admin sign-in (minutes). */
 const ADMIN_SIGN_IN_DURATIONS = Object.freeze([15, 30]);
