@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Release
+
+* Patch release on request. The plugin code is the same as 4.24.3, which already enables **Sign in as another admin** on Strapi 5.65 (tested with Strapi 5.50 to 5.65). The README shipped in the package now describes the version guard rehearsal below. If **Sign in as** is still disabled on Strapi 5.65 ("Not available on Strapi 5.65.0"), the app still runs 4.24.2 or older: update the plugin and rebuild the admin panel (`npm run build`).
+
 ### CI
 
 * The compatibility canary could not raise the **Sign in as** version guard for Strapi 5.65: one admin test matched the version with an escaped regular expression (`/5\.65\.0/`), which the canary's version shift does not rewrite, so the shifted test failed, no pull request was proposed and the feature stayed off until 4.24.3. The test now compares plain text, and the new step "Version guard rehearsal" (`npm run test:guard-rehearsal`) applies the canary's bump for the next Strapi minor on every pull request and runs the affected tests, so this cannot happen silently again. No change to the published plugin.
