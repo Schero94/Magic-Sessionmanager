@@ -1,3 +1,10 @@
+## [4.24.3](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.24.2...v4.24.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* **impersonation:** allow sign in as another admin on Strapi 5.65 ([#63](https://github.com/Schero94/Magic-Sessionmanager/issues/63)) ([0583be2](https://github.com/Schero94/Magic-Sessionmanager/commit/0583be223e3a2b2c4dc86da1041ac55acabe7365))
+
 ## [4.24.2](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.24.1...v4.24.2) (2026-12-07)
 
 
