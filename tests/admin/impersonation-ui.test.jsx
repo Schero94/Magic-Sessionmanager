@@ -550,7 +550,7 @@ test('Sign in as: unsupported Strapi explains why and cannot start', async () =>
       admin={{ id: 7, name: 'Ben Muster' }}
       support={{
         supported: false,
-        version: '5.65.0',
+        version: '5.66.0',
         reason: 'untested-version',
         durations: [15, 30],
       }}
@@ -560,7 +560,10 @@ test('Sign in as: unsupported Strapi explains why and cannot start', async () =>
   );
   try {
     const dialog = document.querySelector('[role="dialog"]');
-    assert.match(dialog.textContent, /Not available on Strapi 5\.65\.0/);
+    // Plain text, not an escaped regular expression: the compatibility canary shifts "5.66"
+    // when it raises the version guard, and must find every mention (npm run test:guard-rehearsal).
+    const expected = 'Not available on Strapi 5.66.0';
+    assert.ok(dialog.textContent.includes(expected), `dialog says "${expected}"`);
     const start = buttonByText(dialog, 'Start sign-in');
     assert.ok(start.disabled || start.getAttribute('aria-disabled') === 'true');
   } finally {
