@@ -63,6 +63,11 @@ jobs:
       - name: Admin StrictMode tests (React 18)
         run: npm run test:admin
 
+      # The canary raises the "Sign in as" version guard on a new Strapi minor. If the tests
+      # cannot follow that bump, the canary fails and the feature stays off on the new release.
+      - name: Version guard rehearsal (next Strapi minor)
+        run: npm run test:guard-rehearsal
+
       - name: Type checks
         run: |
           npm run test:ts:front

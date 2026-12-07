@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### CI
+
+* The compatibility canary could not raise the **Sign in as** version guard for Strapi 5.65: one admin test matched the version with an escaped regular expression (`/5\.65\.0/`), which the canary's version shift does not rewrite, so the shifted test failed, no pull request was proposed and the feature stayed off until 4.24.3. The test now compares plain text, and the new step "Version guard rehearsal" (`npm run test:guard-rehearsal`) applies the canary's bump for the next Strapi minor on every pull request and runs the affected tests, so this cannot happen silently again. No change to the published plugin.
+
 ## [4.24.3](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.24.2...v4.24.3) (2026-12-07)
 
 

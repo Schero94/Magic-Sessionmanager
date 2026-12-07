@@ -51,6 +51,7 @@
     "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "test": "node --test tests/*.test.js tests/*.test.mjs",
     "test:admin": "node --import ./tests/admin/harness/setup.mjs --test \"tests/admin/*.test.jsx\"",
+    "test:guard-rehearsal": "node scripts/guard-rehearsal.mjs",
     "test:concurrency": "node scripts/concurrency/run.mjs",
     "test:ts:front": "tsc --noEmit --allowJs --jsx react-jsx --moduleResolution bundler --module esnext -p admin/jsconfig.json",
     "test:ts:back": "tsc --noEmit --allowJs --moduleResolution node --module commonjs -p server/jsconfig.json",
