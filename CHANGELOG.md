@@ -1,4 +1,10 @@
-## [Unreleased]
+## [4.24.4](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.24.3...v4.24.4) (2026-12-07)
+
+
+### Bug Fixes
+
+* **release:** publish 4.24.4 with the Strapi 5.65 Sign in as support and current docs ([#65](https://github.com/Schero94/Magic-Sessionmanager/issues/65)) ([19da9b1](https://github.com/Schero94/Magic-Sessionmanager/commit/19da9b12622423722915d9ab0380e18a3c69648f))
+
 
 ### Release
 
