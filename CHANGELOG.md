@@ -1,3 +1,28 @@
+## [Unreleased]
+
+Release type: patch (`fix(compat)`). No breaking change.
+
+### Summary
+
+"Sign in as another admin" now also works on Strapi 5.66 instead of switching itself off there, and the plugin is tested against Strapi 5.66.0 with Design System 2.5.0.
+
+### Action
+
+Nothing to do. On Strapi 5.66, update the plugin to use "Sign in as another admin" again.
+
+### Fixed
+
+* "Sign in as another admin" is available on Strapi 5.66: the version guard now allows 5.50 to 5.66, and the "not available" message names that range in all five languages. The Strapi admin internals the tab separation relies on (`reducer.mjs` `getStoredToken`, `features/Auth.mjs`, `utils/getFetchClient.mjs`) are byte-identical in `@strapi/admin` 5.66.0 and 5.65.0 (checked 2026-12-09); `StrapiApp.mjs` only adds navigation and form-field APIs.
+
+### Changed
+
+* Development and CI now run on Strapi, Users & Permissions and GraphQL 5.66.0 with `@strapi/design-system`/`@strapi/icons` 2.5.0 (the Design System Strapi 5.66.0 ships). Among the components, Design System 2.4 and 2.5 only change `Alert` (its close button renders only with `onClose`). The plugin uses its own `PersistentAlert` and no DS `Alert`, so nothing in the admin changes. `peerDependencies` unchanged; no runtime dependency had a newer version.
+* Development tooling: `eslint-config-prettier` 10.2.0, `globals` 17.15.0, `prettier` 3.10.2, `styled-components` 6.7.0.
+
+### Removed
+
+* Three scoped overrides that Strapi 5.66.0 made redundant: `@strapi/content-manager` → `dompurify` (Strapi now pins 3.5.0), `@strapi/data-transfer` → `ws` (Strapi now pins 8.23.0) and `@microsoft/api-extractor` → `minimatch` (`~11.0.9` resolves to the fixed 11.0.12). The other overrides stay, because a dependent still admits an affected version.
+
 ## [4.24.4](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.24.3...v4.24.4) (2026-12-07)
 
 

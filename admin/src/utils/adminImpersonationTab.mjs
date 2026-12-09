@@ -7,7 +7,7 @@
  * `utils/getFetchClient.mjs`), and renews it with `POST /admin/access-token`
  * through the global `fetch` and the shared httpOnly refresh cookie. There is
  * no public setter and no per-tab storage (checked in 5.50.0, 5.58.0 and
- * 5.64.0, 2026-11-25, and in 5.65.0, 2026-12-07).
+ * 5.64.0, 2026-11-25, in 5.65.0, 2026-12-07, and in 5.66.0, 2026-12-09).
  *
  * So the plugin isolates one tab itself, and only while that tab's own
  * `sessionStorage` holds an impersonation (sessionStorage belongs to one tab):

@@ -76,7 +76,7 @@ export const unsupportedText = (support, t) => {
   }
   return t(
     'impersonation.signIn.unsupported.version',
-    'Not available on Strapi {version}: this plugin release was tested with Strapi 5.50 to 5.65. Update the plugin to use it.',
+    'Not available on Strapi {version}: this plugin release was tested with Strapi 5.50 to 5.66. Update the plugin to use it.',
     { version: support.version || '?' }
   );
 };
