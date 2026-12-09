@@ -1,14 +1,18 @@
-## [Unreleased]
+## [4.24.5](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.24.4...v4.24.5) (2026-12-09)
 
-Release type: patch (`fix(compat)`). No breaking change.
-
-### Summary
+### What's in this release
 
 "Sign in as another admin" now also works on Strapi 5.66 instead of switching itself off there, and the plugin is tested against Strapi 5.66.0 with Design System 2.5.0.
 
-### Action
+### Do I need to do anything?
 
 Nothing to do. On Strapi 5.66, update the plugin to use "Sign in as another admin" again.
+
+### Bug Fixes
+
+* **compat:** enable Sign in as another admin on Strapi 5.66 ([#67](https://github.com/Schero94/Magic-Sessionmanager/issues/67)) ([b812643](https://github.com/Schero94/Magic-Sessionmanager/commit/b812643264617c52e15980af99ca9f426a355212))
+
+Release type: patch (`fix(compat)`). No breaking change.
 
 ### Fixed
 
