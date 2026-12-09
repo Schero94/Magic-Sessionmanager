@@ -20,7 +20,7 @@ What it does:
 
 Requirements:
 
-- Strapi `^5.50.0` and `@strapi/plugin-users-permissions` `^5.50.0` (tested on 5.50.0 and 5.63.0)
+- Strapi `^5.50.0` and `@strapi/plugin-users-permissions` `^5.50.0` (tested on 5.50.0 and 5.66.0)
 - Node.js `^22.22.2 || >=24.15.0`
 - PostgreSQL, MySQL or SQLite (several processes need PostgreSQL or MySQL)
 - `SESSION_ENCRYPTION_KEY`, required when `NODE_ENV=production`

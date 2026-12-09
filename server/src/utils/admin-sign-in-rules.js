@@ -17,7 +17,9 @@
  * (checked 2026-11-25) and in 5.65.0 (checked 2026-12-07: `reducer.mjs` and
  * `features/Auth.mjs` unchanged; `getFetchClient.mjs` only merges optional
  * header providers, still taking the token from `getToken`, and keeps
- * refreshing through `/admin/access-token`). On a release the plugin was not tested against, the
+ * refreshing through `/admin/access-token`) and in 5.66.0 (checked 2026-12-09: `reducer.mjs`,
+ * `features/Auth.mjs` and `getFetchClient.mjs` byte-identical to 5.65.0; `StrapiApp.mjs` only adds
+ * navigation and form-field APIs). On a release the plugin was not tested against, the
  * feature switches itself off instead of guessing.
  */
 
@@ -27,7 +29,7 @@ const { REASON_MAX, REASON_MIN, cleanReason, normalizePath } = require('./impers
 const ADMIN_SIGN_IN_ACTION = 'plugin::magic-sessionmanager.impersonate.admins.sign-in';
 
 /** Strapi releases the impersonation tab was tested against (inclusive). */
-const TESTED_STRAPI = Object.freeze({ major: 5, minMinor: 50, maxMinor: 65 });
+const TESTED_STRAPI = Object.freeze({ major: 5, minMinor: 50, maxMinor: 66 });
 
 /** Durations of an admin sign-in (minutes). */
 const ADMIN_SIGN_IN_DURATIONS = Object.freeze([15, 30]);

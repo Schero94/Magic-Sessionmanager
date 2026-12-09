@@ -19,8 +19,8 @@ test('only tested Strapi releases enable the feature', () => {
   assert.equal(rules.adminSignInSupport('5.50.0').supported, true);
   assert.equal(rules.adminSignInSupport('5.64.3').supported, true);
   assert.equal(rules.adminSignInSupport('5.64.0-beta.1').supported, true);
-  assert.equal(rules.adminSignInSupport('5.65.0').supported, true);
-  for (const version of ['5.49.9', '5.66.0', '6.0.0', '4.25.0']) {
+  assert.equal(rules.adminSignInSupport('5.66.0').supported, true);
+  for (const version of ['5.49.9', '5.67.0', '6.0.0', '4.25.0']) {
     assert.deepEqual(rules.adminSignInSupport(version), {
       supported: false,
       version,
