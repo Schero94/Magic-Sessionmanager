@@ -1,3 +1,21 @@
+## [Unreleased]
+
+### Summary
+
+**Sign in as another admin** now works on Strapi 5.67. Before, the version guard switched it off there, because the plugin had only been tested up to 5.66.
+
+### Action
+
+Update the plugin if you run Strapi 5.67 and use **Sign in as another admin**. Everything else already worked on 5.67.
+
+### Fixed
+
+* The version guard of **Sign in as another admin** allows Strapi 5.50 to 5.67 (before: 5.50 to 5.66). The Strapi admin files it relies on were compared with 5.66.0: `reducer.mjs`, `getFetchClient.mjs` and `StrapiApp.mjs` are identical, and `features/Auth.mjs` only adds `isFetchingPermissions`. The HTTP suites pass on a real Strapi 5.67.0 with Node 22, 24 and 26.
+
+### Changed
+
+* Development and CI run on Strapi, Users & Permissions and GraphQL 5.67.0 with `@strapi/design-system`/`@strapi/icons` 2.6.0, the versions the Strapi 5.67.0 admin ships. Among the components, Design System 2.6 only changes the global focus outline, which now skips elements with `data-slot`; the plugin has none. Peer ranges are unchanged.
+
 ## [4.24.7](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.24.6...v4.24.7) (2026-12-22)
 
 ### What's in this release
