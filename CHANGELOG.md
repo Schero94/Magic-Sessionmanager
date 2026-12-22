@@ -1,14 +1,18 @@
-## [Unreleased]
+## [4.24.7](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.24.6...v4.24.7) (2026-12-22)
 
-Release type: patch (`fix(auth)`). No breaking change.
-
-### Summary
+### What's in this release
 
 An idle or too old session is now rejected even when the database cannot save that it ended. The README now says to remove the stored token after a 401, because a sign-in request that still sends it gets 401 too.
 
-### Action
+### Do I need to do anything?
 
 Update if you use the relaxed token check (Strict token check off). In your client, make sure the sign-in request does not send the ended token.
+
+### Bug Fixes
+
+* **auth:** reject idle and expired sessions when saving their end fails ([#73](https://github.com/Schero94/Magic-Sessionmanager/issues/73)) ([6d9dbfd](https://github.com/Schero94/Magic-Sessionmanager/commit/6d9dbfd3592725d2cefb1ec00bc3669925948a79))
+
+Release type: patch (`fix(auth)`). No breaking change.
 
 ### Security
 
