@@ -15,6 +15,7 @@ const {
   getAccessTokenExpiry,
 } = require('../server/src/utils/session-revocation');
 const { invalidateSettingsCache } = require('../server/src/utils/settings-loader');
+const { assertTokenRejected } = require('./helpers/token-rejection');
 
 const SESSION_UID = 'plugin::magic-sessionmanager.session';
 const REVOCATION_UID = 'plugin::magic-sessionmanager.revoked-token';
@@ -315,7 +316,7 @@ test('a persisted revocation rejects a JWT after its session row is deleted in r
       });
       await bootstrap.__private.registerSessionAwareAuthStrategy(harness.strapi);
 
-      assert.equal(await harness.jwtService.verify(token), null);
+      await assertTokenRejected(harness.jwtService.verify(token));
       assert.equal(harness.getUserIdLookups(), 0);
     });
   }
@@ -337,9 +338,11 @@ test('strict JWT enforcement rejects unresolved users but relaxed mode preserves
     await t.test(`strictSessionEnforcement=${strict}`, async () => {
       const harness = createJwtHarness({ strict, resolveUser: null });
       await bootstrap.__private.registerSessionAwareAuthStrategy(harness.strapi);
-      const result = await harness.jwtService.verify(harness.token);
-
-      assert.equal(result === null, strict);
+      if (strict) {
+        await assertTokenRejected(harness.jwtService.verify(harness.token));
+      } else {
+        assert.equal((await harness.jwtService.verify(harness.token)).id, 7);
+      }
     });
   }
 });
@@ -348,7 +351,7 @@ test('strict JWT enforcement rejects a missing user record', async () => {
   const harness = createJwtHarness({ strict: true, userRecord: null });
   await bootstrap.__private.registerSessionAwareAuthStrategy(harness.strapi);
 
-  assert.equal(await harness.jwtService.verify(harness.token), null);
+  await assertTokenRejected(harness.jwtService.verify(harness.token));
 });
 
 test('strict JWT enforcement rejects user-record and session lookup failures immediately', async (t) => {
@@ -361,7 +364,7 @@ test('strict JWT enforcement rejects user-record and session lookup failures imm
       });
       await bootstrap.__private.registerSessionAwareAuthStrategy(harness.strapi);
 
-      assert.equal(await harness.jwtService.verify(harness.token), null);
+      await assertTokenRejected(harness.jwtService.verify(harness.token));
     });
   }
 });
@@ -370,5 +373,5 @@ test('JWT validation fails closed if persistent revocation lookup fails', async 
   const harness = createJwtHarness({ strict: false, failRevocationLookup: true });
   await bootstrap.__private.registerSessionAwareAuthStrategy(harness.strapi);
 
-  assert.equal(await harness.jwtService.verify(harness.token), null);
+  await assertTokenRejected(harness.jwtService.verify(harness.token));
 });

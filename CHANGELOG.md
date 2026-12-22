@@ -1,3 +1,30 @@
+## [Unreleased]
+
+Release type: patch (`fix(auth)`). No breaking change: the README, the Pages site and the settings screen have always documented 401 with `X-Session-Terminated-Reason` for an ended session; 403 was the defect.
+
+### Summary
+
+A request with an ended session now gets 401 with `X-Session-Terminated-Reason`, as documented. Before, it was served with the Users & Permissions Public role: 403 without the header on protected routes, and the public answer on routes the Public role allows.
+
+### Action
+
+Nothing to do if your client handles 401 as described in the README. If it treated 403 as "signed out", check for 401 instead (see Migration). Requests without a token are unchanged.
+
+### Fixed
+
+* An ended session answers **401** `UnauthorizedError` with `X-Session-Terminated-Reason` on every Content API and GraphQL route. The JWT check returned `null` for a rejected token; Users & Permissions treats a falsy `verify()` result as "no token" and serves the request with the Public role (`strategies/users-permissions.js` `authenticate`, checked in 5.66.0). Protected routes therefore answered 403 and the reason header, which is only added to 401 responses, never arrived. The check now throws `UnauthorizedError` like the original `verify()` does for a bad signature, so Strapi answers 401 "Missing or invalid credentials" and the header and `error.details.reason` are set. This covers every rejection: native session revoked or missing, token without a native session id, revocation record, revocation lookup failure, manual logout or termination, blocked user, maximum age, inactivity, a session ended concurrently, Strict token check without a session record or with an unresolved user, and failed checks in strict mode or after too many errors.
+* In relaxed mode a rejection raised inside the session check is no longer treated as a lookup error, so it can never reach the fail-open path.
+
+### Security
+
+* A revoked, idle, expired or blocked session no longer reaches routes the Public role allows. Up to 4.24.5 such a request was answered like an anonymous one (200 with public data) instead of being refused, so the client did not learn that its session had ended. The token never gained more than the Public role's permissions.
+
+### Migration
+
+1. Treat **401** as "session ended or token invalid". Read `X-Session-Terminated-Reason` (`logout`, `manual`, `idle`, `expired`, `blocked`) or `error.details.reason`; expose the header through `strapi::cors` (`expose: ['X-Session-Terminated-Reason']`) for cross-origin apps. A 401 without the header is another token problem, for example Strict token check without a session record.
+2. **403** now always means the session is valid and the role lacks the permission. Code that treated 403 as "signed out" must check 401.
+3. After a 401, drop the stored token. Public routes keep working without an `Authorization` header; with the ended token they now answer 401.
+
 ## [4.24.5](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.24.4...v4.24.5) (2026-12-09)
 
 ### What's in this release

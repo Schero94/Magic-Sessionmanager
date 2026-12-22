@@ -7,7 +7,7 @@ Current version: __PACKAGE_VERSION__ (npm). The plugin sends no telemetry and ne
 What it does:
 
 - Sessions dashboard with Active, Idle and Ended counts, search, filters, CSV and JSON export and a details dialog per session (device, browser, IP address, location, security score).
-- End one session, end all sessions of a user, delete a record or block a user. Ended sessions are rejected on the next request with 401.
+- End one session, end all sessions of a user, delete a record or block a user. Ended sessions are rejected on the next request with 401 and the header X-Session-Terminated-Reason, also on routes the Public role allows.
 - Content API under `/api/magic-sessionmanager` (Users & Permissions JWT, own sessions only, rate limited): `GET /my-sessions`, `GET /current-session`, `GET /user/:userId/sessions`, `POST /logout`, `POST /logout-all`, `POST /logout-others`, `DELETE /my-sessions/:sessionId`. `POST /api/auth/logout` also ends the current session.
 - Login protection: temporary IP lockout after failed sign-ins, Content API rate limits, optional rejection of VPN, proxy or low-score sign-ins, country allow or block lists.
 - IP location from a local MaxMind GeoLite2 database, from ipapi.co, or off.
