@@ -29,7 +29,7 @@ const { REASON_MAX, REASON_MIN, cleanReason, normalizePath } = require('./impers
 const ADMIN_SIGN_IN_ACTION = 'plugin::magic-sessionmanager.impersonate.admins.sign-in';
 
 /** Strapi releases the impersonation tab was tested against (inclusive). */
-const TESTED_STRAPI = Object.freeze({ major: 5, minMinor: 50, maxMinor: 66 });
+const TESTED_STRAPI = Object.freeze({ major: 5, minMinor: 50, maxMinor: 67 });
 
 /** Durations of an admin sign-in (minutes). */
 const ADMIN_SIGN_IN_DURATIONS = Object.freeze([15, 30]);
