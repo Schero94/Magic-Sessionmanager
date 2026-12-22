@@ -8,6 +8,8 @@ process.env.SESSION_ENCRYPTION_KEY =
 
 const bootstrap = require('../server/src/bootstrap');
 const { invalidateSettingsCache } = require('../server/src/utils/settings-loader');
+const { hashToken } = require('../server/src/utils/encryption');
+const { consumeSessionRejectionReason } = require('../server/src/utils/rejection-cache');
 const { assertTokenRejected } = require('./helpers/token-rejection');
 
 function createHarness(
@@ -349,3 +351,34 @@ test('relaxed enforcement never fails open on a deliberate session rejection', a
     await assertTokenRejected(jwtService.verify('x'.repeat(80)));
   }
 });
+
+for (const [reason, ageMs] of [
+  ['idle', 60 * 60 * 1000],
+  ['expired', 40 * 24 * 60 * 60 * 1000],
+]) {
+  test(`relaxed enforcement rejects an ${reason} session even when saving its end state fails`, async () => {
+    const past = new Date(Date.now() - ageMs);
+    const { jwtService, strapi } = createHarness(
+      {
+        documentId: `session-write-failure-${reason}`,
+        isActive: true,
+        lastActive: past,
+        loginTime: past,
+      },
+      { settings: { strictSessionEnforcement: false } }
+    );
+    let writes = 0;
+    strapi.db.query = () => ({
+      updateMany: async () => {
+        writes++;
+        throw new Error('synthetic write failure');
+      },
+    });
+    const token = `${reason}-`.repeat(20);
+
+    await bootstrap.__private.registerSessionAwareAuthStrategy(strapi);
+    await assertTokenRejected(jwtService.verify(token));
+    assert.equal(writes, 1, 'the end state is still written once');
+    assert.equal(consumeSessionRejectionReason(hashToken(token)), reason);
+  });
+}

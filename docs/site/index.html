@@ -1152,7 +1152,8 @@ const { data, meta } = await res.json();
           <p>
             A request with an ended session gets 401 with
             <code>X-Session-Terminated-Reason</code>. Cross-origin JavaScript can read that header
-            only when CORS exposes it, as above. More examples are in the
+            only when CORS exposes it, as above. Remove the stored token after a 401: a sign-in
+            request that still sends it gets 401 too. More examples are in the
             <a href="https://github.com/Schero94/Magic-Sessionmanager#examples">README</a>.
           </p>
         </section>
