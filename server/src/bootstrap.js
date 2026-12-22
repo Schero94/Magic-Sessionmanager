@@ -2508,6 +2508,41 @@ function isSessionExpired(session, maxAgeDays = 30) {
   return Date.now() - loginTime > maxAgeMs;
 }
 
+/** Marks errors thrown by the session-aware verify wrapper for a rejected token. */
+const TOKEN_REJECTED = Symbol('magic-sessionmanager.tokenRejected');
+
+/**
+ * Builds the error the session-aware verify wrapper throws for a rejected token.
+ *
+ * Users & Permissions treats a falsy `verify()` result as "no token" and falls
+ * back to the Public role (`strategies/users-permissions.js` `authenticate`:
+ * `if (token) { … }` else public permissions), so a revoked token would be
+ * served as an anonymous request: 403 on protected routes and 200 on routes the
+ * Public role allows. A thrown error takes the same path as a bad signature in
+ * the original `verify()`: the strategy answers `{ authenticated: false }` and
+ * Strapi's content API auth responds 401 "Missing or invalid credentials".
+ * The `UnauthorizedError` class also gives a direct caller that lets it
+ * propagate a 401 from Strapi's errors middleware. The message carries no
+ * reason or identifier; the reason travels through the rejection cache.
+ *
+ * @returns {Error} An `UnauthorizedError` tagged as a session rejection.
+ */
+function rejectedTokenError() {
+  const error = new utilsErrors.UnauthorizedError('Invalid token.');
+  error[TOKEN_REJECTED] = true;
+  return error;
+}
+
+/**
+ * Tells whether an error is a deliberate token rejection from the wrapper.
+ *
+ * @param {unknown} err
+ * @returns {boolean}
+ */
+function isTokenRejection(err) {
+  return Boolean(err && typeof err === 'object' && err[TOKEN_REJECTED] === true);
+}
+
 /**
  * Wraps the users-permissions JWT verify function with session-awareness.
  *
@@ -2518,11 +2553,19 @@ function isSessionExpired(session, maxAgeDays = 30) {
  * grace; relaxed mode preserves its configured no-sidecar behavior. A
  * persistent revocation record always blocks.
  *
+ * Every rejection throws {@link rejectedTokenError} instead of returning a
+ * falsy value, so a presented but rejected token answers 401 and is never
+ * downgraded to the Public role. Requests without an Authorization header do
+ * not reach `verify()` and keep the Public role.
+ *
  * This wrapper is idempotent: it can be called multiple times in hot-reload
  * scenarios without double-wrapping the verify function.
  *
  * @param {object} strapi
  * @returns {Promise<void>}
+ * @sideeffect Replaces `strapi.plugin('users-permissions').service('jwt').verify`;
+ *   the wrapped verify throws `UnauthorizedError` for a rejected session and
+ *   records the reason for the `session-rejection-headers` middleware.
  */
 async function registerSessionAwareAuthStrategy(strapi) {
   try {
@@ -2572,26 +2615,27 @@ async function registerSessionAwareAuthStrategy(strapi) {
           strapi.log.info(
             '[magic-sessionmanager] [JWT-REJECTED] Native access token has no session identifier'
           );
-          return null;
+          throw rejectedTokenError();
         }
 
+        let nativeSessionActive;
         try {
           const nativeSessionManager = getNativeSessionManager(strapi);
-          const nativeSessionActive = await nativeSessionManager.isSessionActive(decoded.sessionId);
-          if (!nativeSessionActive) {
-            setSessionRejectionReason(tokenHashValue, 'manual');
-            strapi.log.info(
-              '[magic-sessionmanager] [JWT-REJECTED] Native session is missing or revoked'
-            );
-            return null;
-          }
+          nativeSessionActive = await nativeSessionManager.isSessionActive(decoded.sessionId);
         } catch (err) {
           setSessionRejectionReason(tokenHashValue, 'manual');
           strapi.log.error(
             '[magic-sessionmanager] [JWT] Native session validation failed closed:',
             err?.name || 'Error'
           );
-          return null;
+          throw rejectedTokenError();
+        }
+        if (!nativeSessionActive) {
+          setSessionRejectionReason(tokenHashValue, 'manual');
+          strapi.log.info(
+            '[magic-sessionmanager] [JWT-REJECTED] Native session is missing or revoked'
+          );
+          throw rejectedTokenError();
         }
       }
 
@@ -2610,7 +2654,7 @@ async function registerSessionAwareAuthStrategy(strapi) {
           '[magic-sessionmanager] [JWT] Revocation lookup failed; rejecting token:',
           err?.name || 'Error'
         );
-        return null;
+        throw rejectedTokenError();
       }
 
       if (revocation) {
@@ -2618,7 +2662,7 @@ async function registerSessionAwareAuthStrategy(strapi) {
         if (expiry === null || !Number.isFinite(expiry) || expiry > Date.now()) {
           setSessionRejectionReason(tokenHashValue, 'manual');
           strapi.log.info('[magic-sessionmanager] [JWT-REJECTED] Token hash is revoked');
-          return null;
+          throw rejectedTokenError();
         }
       }
 
@@ -2648,7 +2692,7 @@ async function registerSessionAwareAuthStrategy(strapi) {
             strapi.log.warn(
               '[magic-sessionmanager] [JWT] User documentId could not be resolved; rejecting in strict mode'
             );
-            return null;
+            throw rejectedTokenError();
           }
           strapi.log.debug('[magic-sessionmanager] [JWT] No documentId found in relaxed mode');
           return decoded;
@@ -2669,7 +2713,7 @@ async function registerSessionAwareAuthStrategy(strapi) {
               '[magic-sessionmanager] [JWT] User lookup failed in strict mode; rejecting token:',
               err?.name || 'Error'
             );
-            return null;
+            throw rejectedTokenError();
           }
           strapi.log.debug(
             '[magic-sessionmanager] [JWT] User lookup failed in relaxed mode:',
@@ -2681,13 +2725,13 @@ async function registerSessionAwareAuthStrategy(strapi) {
           strapi.log.warn(
             '[magic-sessionmanager] [JWT] User record could not be resolved; rejecting in strict mode'
           );
-          return null;
+          throw rejectedTokenError();
         }
 
         if (userRecord?.blocked === true) {
           strapi.log.info('[magic-sessionmanager] [JWT-BLOCKED] User is blocked');
           setSessionRejectionReason(tokenHashValue, 'blocked');
-          return null;
+          throw rejectedTokenError();
         }
 
         const thisSession = await strapi.documents(SESSION_UID).findFirst({
@@ -2721,7 +2765,7 @@ async function registerSessionAwareAuthStrategy(strapi) {
                 `[magic-sessionmanager] [JWT-REJECTED] Session inactive (reason: ${reason})`
               );
               setSessionRejectionReason(tokenHashValue, reason);
-              return null;
+              throw rejectedTokenError();
             }
           }
 
@@ -2741,7 +2785,7 @@ async function registerSessionAwareAuthStrategy(strapi) {
               },
             });
             setSessionRejectionReason(tokenHashValue, 'expired');
-            return null;
+            throw rejectedTokenError();
           }
 
           const inactivityTimeout = inactivityTimeoutFor(
@@ -2769,7 +2813,7 @@ async function registerSessionAwareAuthStrategy(strapi) {
               },
             });
             setSessionRejectionReason(tokenHashValue, 'idle');
-            return null;
+            throw rejectedTokenError();
           }
 
           if (thisSession.isActive) {
@@ -2796,7 +2840,7 @@ async function registerSessionAwareAuthStrategy(strapi) {
               '[magic-sessionmanager] [JWT-REJECTED] Session was terminated concurrently'
             );
             setSessionRejectionReason(tokenHashValue, 'manual');
-            return null;
+            throw rejectedTokenError();
           }
           strapi.log.info('[magic-sessionmanager] [JWT-REACTIVATED] Session reactivated');
           resetErrorCounter();
@@ -2823,7 +2867,7 @@ async function registerSessionAwareAuthStrategy(strapi) {
           strapi.log.info(
             '[magic-sessionmanager] [JWT-BLOCKED] No session matches this token (strictMode)'
           );
-          return null;
+          throw rejectedTokenError();
         }
 
         strapi.log.warn(
@@ -2832,12 +2876,16 @@ async function registerSessionAwareAuthStrategy(strapi) {
         resetErrorCounter();
         return decoded;
       } catch (err) {
+        // A deliberate rejection from inside the block (blocked, revoked,
+        // idle, expired, strict no-sidecar) is final. It must never reach the
+        // relaxed fail-open path below, which would accept the token.
+        if (isTokenRejection(err)) throw err;
         if (strictMode) {
           strapi.log.error(
             '[magic-sessionmanager] [JWT] Session check failed in strict mode; rejecting token:',
             err?.name || 'Error'
           );
-          return null;
+          throw rejectedTokenError();
         }
         if (shouldFailOpen()) {
           strapi.log.warn(
@@ -2850,7 +2898,7 @@ async function registerSessionAwareAuthStrategy(strapi) {
           '[magic-sessionmanager] [JWT] Too many consecutive errors, blocking request:',
           err?.name || 'Error'
         );
-        return null;
+        throw rejectedTokenError();
       }
     };
 

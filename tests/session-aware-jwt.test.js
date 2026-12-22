@@ -8,6 +8,7 @@ process.env.SESSION_ENCRYPTION_KEY =
 
 const bootstrap = require('../server/src/bootstrap');
 const { invalidateSettingsCache } = require('../server/src/utils/settings-loader');
+const { assertTokenRejected } = require('./helpers/token-rejection');
 
 function createHarness(
   session,
@@ -130,9 +131,7 @@ test('native JWT verification rejects a revoked session before plugin sidecar po
   };
 
   await bootstrap.__private.registerSessionAwareAuthStrategy(strapi);
-  const result = await jwtService.verify('x'.repeat(80));
-
-  assert.equal(result, null);
+  await assertTokenRejected(jwtService.verify('x'.repeat(80)));
   assert.equal(nativeChecks, 1);
   assert.equal(pluginQueries, 0, 'native revocation must precede plugin-side policy queries');
 });
@@ -155,9 +154,7 @@ test('native JWT verification fails closed when the Users & Permissions origin i
 
   await bootstrap.__private.registerSessionAwareAuthStrategy(strapi);
   assert.equal(originChecks, 0, 'Magic bootstrap registration must not require the U&P origin');
-  const result = await jwtService.verify('x'.repeat(80));
-
-  assert.equal(result, null);
+  await assertTokenRejected(jwtService.verify('x'.repeat(80)));
   assert.equal(originChecks, 1, 'origin availability is checked only on the authenticated request');
 });
 
@@ -175,7 +172,7 @@ test('native JWT verification rejects tokens without a native session identifier
   });
 
   await bootstrap.__private.registerSessionAwareAuthStrategy(strapi);
-  assert.equal(await jwtService.verify('x'.repeat(80)), null);
+  await assertTokenRejected(jwtService.verify('x'.repeat(80)));
   assert.equal(nativeChecks, 0);
 });
 
@@ -188,7 +185,7 @@ test('native strict enforcement requires a matching Magic sidecar for ordinary r
   });
 
   await bootstrap.__private.registerSessionAwareAuthStrategy(strapi);
-  assert.equal(await jwtService.verify('x'.repeat(80)), null);
+  await assertTokenRejected(jwtService.verify('x'.repeat(80)));
 });
 
 test('native relaxed enforcement may accept an active native session without a Magic sidecar', async () => {
@@ -209,7 +206,7 @@ test('legacy strict enforcement rejects a JWT with no matching Magic sidecar', a
   });
 
   await bootstrap.__private.registerSessionAwareAuthStrategy(strapi);
-  assert.equal(await jwtService.verify('x'.repeat(80)), null);
+  await assertTokenRejected(jwtService.verify('x'.repeat(80)));
 });
 
 test('legacy relaxed enforcement preserves access when no Magic sidecar matches', async () => {
@@ -244,7 +241,7 @@ test('Magic maximum-age policy remains additive after native session validation'
   );
 
   await bootstrap.__private.registerSessionAwareAuthStrategy(strapi);
-  assert.equal(await jwtService.verify('x'.repeat(80)), null);
+  await assertTokenRejected(jwtService.verify('x'.repeat(80)));
   assert.equal(updates[0]?.data.terminationReason, 'expired');
 });
 
@@ -270,7 +267,7 @@ test('Magic blocked-user policy remains additive after native session validation
       : documents(uid);
 
   await bootstrap.__private.registerSessionAwareAuthStrategy(strapi);
-  assert.equal(await jwtService.verify('x'.repeat(80)), null);
+  await assertTokenRejected(jwtService.verify('x'.repeat(80)));
 });
 test('JWT verification terminates an active row that exceeded inactivity timeout', async () => {
   const { jwtService, strapi, updates } = createHarness({
@@ -283,9 +280,7 @@ test('JWT verification terminates an active row that exceeded inactivity timeout
   });
 
   await bootstrap.__private.registerSessionAwareAuthStrategy(strapi);
-  const result = await jwtService.verify('x'.repeat(80));
-
-  assert.equal(result, null);
+  await assertTokenRejected(jwtService.verify('x'.repeat(80)));
   assert.equal(updates.length, 1);
   assert.equal(updates[0].data.isActive, false);
   assert.equal(updates[0].data.terminationReason, 'idle');
@@ -312,11 +307,8 @@ test('JWT verification fails closed when strict-enforcement settings cannot be r
   const { jwtService, strapi } = createHarness(null, { failSettingsRead: true });
 
   await bootstrap.__private.registerSessionAwareAuthStrategy(strapi);
-  const result = await jwtService.verify('x'.repeat(80));
-
-  assert.equal(
-    result,
-    null,
+  await assertTokenRejected(
+    jwtService.verify('x'.repeat(80)),
     'a settings-store failure must not silently relax strict session enforcement'
   );
 });
@@ -332,8 +324,28 @@ test('JWT verification preserves an existing manual termination reason', async (
   });
 
   await bootstrap.__private.registerSessionAwareAuthStrategy(strapi);
-  const result = await jwtService.verify('x'.repeat(80));
-
-  assert.equal(result, null);
+  await assertTokenRejected(jwtService.verify('x'.repeat(80)));
   assert.equal(updates.length, 0);
+});
+
+test('relaxed enforcement never fails open on a deliberate session rejection', async () => {
+  const { jwtService, strapi } = createHarness(
+    {
+      documentId: 'session-relaxed-manual',
+      isActive: false,
+      terminatedManually: true,
+      terminationReason: 'manual',
+      lastActive: new Date(Date.now() - 10 * 1000),
+      loginTime: new Date(Date.now() - 60 * 1000),
+    },
+    { settings: { strictSessionEnforcement: false } }
+  );
+
+  await bootstrap.__private.registerSessionAwareAuthStrategy(strapi);
+
+  // The rejection is thrown inside the guarded session check. Relaxed mode
+  // must rethrow it instead of treating it as a lookup error and allowing.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await assertTokenRejected(jwtService.verify('x'.repeat(80)));
+  }
 });

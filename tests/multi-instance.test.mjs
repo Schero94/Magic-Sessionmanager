@@ -20,6 +20,7 @@ const coordination = require('../server/src/utils/coordination');
 const pluginStore = require('../server/src/utils/plugin-store');
 const settingsLoader = require('../server/src/utils/settings-loader');
 const bootstrap = require('../server/src/bootstrap');
+const { assertTokenRejected } = require('./helpers/token-rejection.js');
 
 const {
   LockTimeoutError,
@@ -625,7 +626,7 @@ test('JWT verify does not revive a session another instance terminated meanwhile
   };
   try {
     await bootstrap.__private.registerSessionAwareAuthStrategy(strapi);
-    assert.equal(await jwtService.verify('y'.repeat(80)), null);
+    await assertTokenRejected(jwtService.verify('y'.repeat(80)));
     assert.equal(updates.length, 1);
     assert.deepEqual(updates[0].where.terminationReason, { $null: true });
     assert.equal(updates[0].where.isActive, false);

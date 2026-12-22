@@ -14,6 +14,13 @@
  *
  * The reason is consumed from the cache so it cannot leak across
  * subsequent requests with the same token hash.
+ *
+ * Only 401 is decorated. The JWT-verify wrapper throws for every rejected
+ * session, so Strapi answers 401 for it on every content API route,
+ * including routes the Public role may call. A 403 means the credentials were
+ * accepted and the action is not allowed; telling that client its session
+ * ended would be wrong. Up to 4.24.5 the wrapper returned null, Strapi served
+ * the request with the Public role and the client got 403 without the header.
  */
 
 const { extractBearerToken } = require('../utils/extract-token');

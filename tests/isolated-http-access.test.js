@@ -1840,6 +1840,91 @@ test(
         }
       }
     );
+    await t.test(
+      'a rejected session answers 401 with the reason header and never falls back to the Public role',
+      async () => {
+        // Users & Permissions serves a falsy verify() result as an anonymous
+        // request. The Public role gets one harmless read here so a downgrade
+        // would show up as 200 instead of 401.
+        const publicRole = await app.db
+          .query('plugin::users-permissions.role')
+          .findOne({ where: { type: 'public' } });
+        assert.ok(publicRole, 'isolated public role exists');
+        const grant = await app.db.query('plugin::users-permissions.permission').create({
+          data: { action: 'plugin::users-permissions.user.count', role: publicRole.id },
+        });
+        const call = async (url, token) => {
+          const response = await fetch(`http://127.0.0.1:${port}${url}`, {
+            headers: token ? { authorization: `Bearer ${token}` } : {},
+          });
+          return {
+            status: response.status,
+            reason: response.headers.get('x-session-terminated-reason'),
+            body: await response.json(),
+          };
+        };
+        const reasons = ['logout', 'manual', 'idle', 'expired', 'blocked'];
+        const assertRejected = async (token, expectedReasons, label) => {
+          for (const url of ['/api/users/me', '/api/users/count']) {
+            const result = await call(url, token);
+            assert.equal(result.status, 401, `${label}: ${url} answered ${result.status}`);
+            assert.equal(result.body.error?.name, 'UnauthorizedError', `${label}: ${url} envelope`);
+            assert.ok(
+              expectedReasons.includes(result.reason),
+              `${label}: ${url} reason header ${result.reason}`
+            );
+            assert.equal(result.body.error?.details?.reason, result.reason, `${label}: ${url}`);
+          }
+        };
+        try {
+          const anonymousPublic = await call('/api/users/count');
+          assert.equal(anonymousPublic.status, 200, 'no token keeps the Public role');
+          assert.equal(anonymousPublic.reason, null);
+          const anonymousProtected = await call('/api/users/me');
+          assert.equal(anonymousProtected.status, 403, 'anonymous protected route is unchanged');
+
+          const revokedUser = await createUser('rejected-revoked');
+          const revokedToken = await jwt.issue({ id: revokedUser.id, n: 'rejected-revoked' });
+          const revokedSession = await createSession(revokedUser, 'rejected-revoked', revokedToken);
+          assert.equal((await call('/api/users/me', revokedToken)).status, 200, 'before revoke');
+          const terminated = await request(
+            'POST',
+            `/magic-sessionmanager/sessions/${revokedSession.documentId}/terminate`,
+            adminToken
+          );
+          assert.equal(terminated.status, 200, 'admin revokes the synthetic session');
+          await assertRejected(revokedToken, ['manual'], 'revoked');
+
+          const idleUser = await createUser('rejected-idle');
+          const idleToken = await jwt.issue({ id: idleUser.id, n: 'rejected-idle' });
+          const idleSession = await createSession(idleUser, 'rejected-idle', idleToken);
+          const longAgo = new Date(Date.now() - 6 * 60 * 60 * 1000);
+          await app.db.query('plugin::magic-sessionmanager.session').update({
+            where: { documentId: idleSession.documentId },
+            data: { lastActive: longAgo, loginTime: longAgo },
+          });
+          await assertRejected(idleToken, ['idle'], 'idle');
+
+          const blockedUser = await createUser('rejected-blocked');
+          const blockedToken = await jwt.issue({ id: blockedUser.id, n: 'rejected-blocked' });
+          await createSession(blockedUser, 'rejected-blocked', blockedToken);
+          const blocked = await request(
+            'POST',
+            `/magic-sessionmanager/user/${blockedUser.documentId}/toggle-block`,
+            adminToken,
+            { blocked: true }
+          );
+          assert.equal(blocked.status, 200, 'admin blocks the synthetic user');
+          // Refresh mode ends the native session first, so the reason is
+          // "manual" there; legacy mode reports "blocked".
+          await assertRejected(blockedToken, reasons, 'blocked');
+        } finally {
+          await app.db
+            .query('plugin::users-permissions.permission')
+            .delete({ where: { id: grant.id } });
+        }
+      }
+    );
     const adminList = await request('GET', '/magic-sessionmanager/sessions', adminToken);
     assert.equal(adminList.status, 200, 'authorized admin');
     const editorList = await request('GET', '/magic-sessionmanager/sessions', editorToken);

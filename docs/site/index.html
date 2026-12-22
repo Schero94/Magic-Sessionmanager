@@ -1115,9 +1115,10 @@ npm run develop</code></pre>
           <p>
             Requests with an ended session receive 401 and the header
             <code>X-Session-Terminated-Reason</code> (<code>logout</code>, <code>manual</code>,
-            <code>idle</code>, <code>expired</code> or <code>blocked</code>). The optional route
-            policy <code>plugin::magic-sessionmanager.session-required</code> adds an explicit check
-            to your own routes. Response shapes and error codes are in the
+            <code>idle</code>, <code>expired</code> or <code>blocked</code>), also on routes your
+            Public role allows; requests without a token still use the Public role. The optional
+            route policy <code>plugin::magic-sessionmanager.session-required</code> adds an explicit
+            check to your own routes. Response shapes and error codes are in the
             <a href="https://github.com/Schero94/Magic-Sessionmanager#content-api">README</a>.
           </p>
         </section>
