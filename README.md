@@ -761,6 +761,7 @@ async function api(path, jwt) {
     headers: { Authorization: `Bearer ${jwt}` },
   });
   if (res.status === 401) {
+    clearStoredToken(); // the sign-in request must not send the ended token
     const reason = res.headers.get('X-Session-Terminated-Reason'); // logout, manual, idle, expired, blocked
     if (reason === 'blocked') showMessage('This account is blocked.');
     else if (reason) showMessage('You were signed out. Please sign in again.');
@@ -769,6 +770,8 @@ async function api(path, jwt) {
   return res.json();
 }
 ```
+
+**Remove the stored token after a 401, before the user signs in again.** Strapi checks an `Authorization` header on every Content API route, including `POST /api/auth/local` and `POST /api/auth/forgot-password`. If your HTTP client still sends the ended token there, the sign-in itself answers 401 and the user cannot get back in. Strapi treats any other invalid token the same way.
 
 ---
 
@@ -1388,6 +1391,7 @@ Purpose: protecting accounts (lockouts, session control, detection of misuse). N
 | No sessions appear                                                    | Only end-user sign-ins through Users & Permissions are recorded on this dashboard; Strapi admin sign-ins are under **Admin panel**. Check the Strapi log.                                                                                                                                                           |
 | Startup fails with `SESSION_ENCRYPTION_KEY is required in production` | Set the variable and restart.                                                                                                                                                                                                                                                                                       |
 | 401 on every request after a sign-in                                  | Check the `X-Session-Terminated-Reason` header. With Strict token check, tokens without a session record are rejected.                                                                                                                                                                                              |
+| Sign-in or password reset answers 401 after a session ended           | The client still sends the ended token in the `Authorization` header. Remove the stored token after a 401 and send these requests without the header.                                                                                                                                                               |
 | 401 on public routes for a signed-out user                            | The app still sends the old token. An ended session gets 401 on every route, including routes the Public role allows (up to 4.24.5 it got the Public role). Drop the token after a 401 and call public routes without `Authorization`.                                                                              |
 | 429 on sign-in                                                        | Temporary IP lockout. Wait 15 minutes or raise `maxFailedLogins`. Behind a proxy, turn on Trust proxy headers so the lockout targets the real client. With `Retry-After: 1`: more sign-ins from one address were running at once than `maxFailedLogins`; retry after a second.                                      |
 | Location is always "—"                                                | IP location lookup is off, the provider is `disabled`, or `local-mmdb` has no database. See Configuration › Location data.                                                                                                                                                                                          |

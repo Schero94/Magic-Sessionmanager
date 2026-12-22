@@ -1,3 +1,23 @@
+## [Unreleased]
+
+Release type: patch (`fix(auth)`). No breaking change.
+
+### Summary
+
+An idle or too old session is now rejected even when the database cannot save that it ended. The README now says to remove the stored token after a 401, because a sign-in request that still sends it gets 401 too.
+
+### Action
+
+Update if you use the relaxed token check (Strict token check off). In your client, make sure the sign-in request does not send the ended token.
+
+### Security
+
+* With Strict token check off, a session past its inactivity timeout or maximum age was accepted when the database write that marks it as ended failed. The write error was handled like a failed session check, which relaxed mode allows for up to 10 consecutive errors per minute and process. The token is now rejected with 401 and its reason, and the write error is logged. Revoked sessions, blocked users and Strict token check were not affected.
+
+### Documentation
+
+* README and the Pages site: remove the stored token after a 401. Strapi checks an `Authorization` header on sign-in and password-reset routes too, so a client that still sends the ended token there gets 401 and cannot sign in. The README example now clears the token, and Troubleshooting has a row for it.
+
 ## [4.24.6](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.24.5...v4.24.6) (2026-12-22)
 
 ### What's in this release

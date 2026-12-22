@@ -2544,6 +2544,40 @@ function isTokenRejection(err) {
 }
 
 /**
+ * Saves that a session ended by inactivity or maximum age. The caller has
+ * already decided to reject the token, so a failed write is logged and never
+ * thrown: in relaxed mode it would otherwise reach the fail-open path, which
+ * accepts the token. The next request with the token repeats the check.
+ *
+ * Conditional: only an active row is relabelled, so a concurrent
+ * manual/blocked termination on another instance keeps its reason.
+ *
+ * @param {object} strapi
+ * @param {string} documentId Session documentId.
+ * @param {'idle'|'expired'} reason
+ * @returns {Promise<void>}
+ * @sideeffect Marks the session row inactive with the given reason.
+ */
+async function saveSessionEnd(strapi, documentId, reason) {
+  try {
+    await strapi.db.query(SESSION_UID).updateMany({
+      where: { documentId, isActive: true },
+      data: {
+        isActive: false,
+        terminatedManually: false,
+        terminationReason: reason,
+        logoutTime: new Date(),
+      },
+    });
+  } catch (err) {
+    strapi.log.error(
+      '[magic-sessionmanager] [JWT] Could not save the session end; the token is still rejected:',
+      err?.name || 'Error'
+    );
+  }
+}
+
+/**
  * Wraps the users-permissions JWT verify function with session-awareness.
  *
  * After the Users & Permissions verifier succeeds, native refresh mode checks
@@ -2773,18 +2807,8 @@ async function registerSessionAwareAuthStrategy(strapi) {
             strapi.log.info(
               `[magic-sessionmanager] [JWT-EXPIRED] Session exceeded max age of ${maxSessionAgeDays} days`
             );
-            // Conditional: only an active row is relabelled, so a concurrent
-            // manual/blocked termination on another instance keeps its reason.
-            await strapi.db.query(SESSION_UID).updateMany({
-              where: { documentId: thisSession.documentId, isActive: true },
-              data: {
-                isActive: false,
-                terminatedManually: false,
-                terminationReason: 'expired',
-                logoutTime: new Date(),
-              },
-            });
             setSessionRejectionReason(tokenHashValue, 'expired');
+            await saveSessionEnd(strapi, thisSession.documentId, 'expired');
             throw rejectedTokenError();
           }
 
@@ -2803,16 +2827,8 @@ async function registerSessionAwareAuthStrategy(strapi) {
             strapi.log.info(
               `[magic-sessionmanager] [JWT-IDLE] Session too idle to reactivate (${Math.round(idleFor / 1000)}s > ${inactivityTimeout / 1000}s)`
             );
-            await strapi.db.query(SESSION_UID).updateMany({
-              where: { documentId: thisSession.documentId, isActive: true },
-              data: {
-                isActive: false,
-                terminatedManually: false,
-                terminationReason: 'idle',
-                logoutTime: new Date(),
-              },
-            });
             setSessionRejectionReason(tokenHashValue, 'idle');
+            await saveSessionEnd(strapi, thisSession.documentId, 'idle');
             throw rejectedTokenError();
           }
 
