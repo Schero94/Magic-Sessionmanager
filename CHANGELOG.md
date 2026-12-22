@@ -1,14 +1,18 @@
-## [Unreleased]
+## [4.24.6](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.24.5...v4.24.6) (2026-12-22)
 
-Release type: patch (`fix(auth)`). No breaking change: the README, the Pages site and the settings screen have always documented 401 with `X-Session-Terminated-Reason` for an ended session; 403 was the defect.
-
-### Summary
+### What's in this release
 
 A request with an ended session now gets 401 with `X-Session-Terminated-Reason`, as documented. Before, it was served with the Users & Permissions Public role: 403 without the header on protected routes, and the public answer on routes the Public role allows.
 
-### Action
+### Do I need to do anything?
 
 Nothing to do if your client handles 401 as described in the README. If it treated 403 as "signed out", check for 401 instead (see Migration). Requests without a token are unchanged.
+
+### Bug Fixes
+
+* **auth:** answer 401 instead of the Public role for ended sessions ([#71](https://github.com/Schero94/Magic-Sessionmanager/issues/71)) ([d473c25](https://github.com/Schero94/Magic-Sessionmanager/commit/d473c25084a23f82aa4d7e1ad2e6553cd780ffb8))
+
+Release type: patch (`fix(auth)`). No breaking change: the README, the Pages site and the settings screen have always documented 401 with `X-Session-Terminated-Reason` for an ended session; 403 was the defect.
 
 ### Fixed
 
