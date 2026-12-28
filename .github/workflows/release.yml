@@ -5,31 +5,49 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
-      contents: write
-      id-token: write
+      contents: write # tag, GitHub release and the CHANGELOG commit
+      id-token: write # npm trusted publishing and provenance
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26' # semantic-release 26 needs Node.js 26.13 or newer
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
 
       - name: Install OIDC-capable npm CLI
-        run: npm install --global npm@12.2.0 --no-audit --no-fund
+        run: npm install --global npm@12.2.0 --ignore-scripts --no-audit --no-fund
 
-      - name: Install dependencies
-        run: npm ci --legacy-peer-deps
+      - name: Install dependencies (no lifecycle scripts)
+        run: npm ci --legacy-peer-deps --ignore-scripts
+
+      - name: Build the SQLite binding for the tests
+        run: npm rebuild better-sqlite3
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Format check
+        run: npm run format:check
 
       - name: Run tests
         run: npm test
@@ -40,9 +58,13 @@ jobs:
       - name: Verify package
         run: npm run verify
 
+      - name: Production audit
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Run semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npx semantic-release
+          NPM_CONFIG_PROVENANCE: 'true'
+        run: npx --no-install semantic-release
