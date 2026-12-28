@@ -11,6 +11,7 @@ const path = require('node:path');
 const test = require('node:test');
 
 const register = require('../server/src/register');
+const { TESTED_STRAPI } = require('../server/src/utils/admin-sign-in-rules');
 const {
   MIN_STRAPI_VERSION,
   isSupportedStrapiVersion,
@@ -86,11 +87,17 @@ test('the Strapi peers declare the same floor', () => {
   assert.equal(pkg.peerDependencies['@strapi/plugin-users-permissions'], `^${MIN_STRAPI_VERSION}`);
 });
 
-test('CI installs and tests the floor', () => {
+// Not tied to the exact minors: the canary raises maxMinor before it runs this suite.
+test('CI tests the floor and at least two more supported Strapi minors', () => {
   const workflow = fs.readFileSync(path.join(root, '.github/workflows/test.yml'), 'utf8');
-  assert.match(workflow, new RegExp(`@strapi/strapi@${MIN_STRAPI_VERSION.replace(/\./g, '\\.')}`));
-  assert.match(
-    workflow,
-    new RegExp(`@strapi/plugin-users-permissions@${MIN_STRAPI_VERSION.replace(/\./g, '\\.')}`)
-  );
+  const job = workflow.slice(workflow.indexOf('\n  strapi-floor:\n'));
+  const list = /^ +strapi: \[(.+)\]$/m.exec(job)?.[1] ?? '';
+  const [floor, ...others] = [...list.matchAll(/'([\d.]+)'/g)].map((match) => match[1]);
+  assert.equal(floor, MIN_STRAPI_VERSION);
+  const minors = new Set(others.map((version) => Number(version.split('.')[1])));
+  assert.ok(minors.size >= 2, `older Strapi minors under test: ${others.join(', ')}`);
+  for (const minor of minors)
+    assert.ok(minor > TESTED_STRAPI.minMinor && minor < TESTED_STRAPI.maxMinor, `5.${minor}`);
+  for (const name of ['strapi', 'plugin-users-permissions', 'plugin-graphql'])
+    assert.ok(job.includes(`"@strapi/${name}@$STRAPI_VERSION"`), name);
 });
