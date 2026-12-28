@@ -1,16 +1,20 @@
-## [Unreleased]
+# [4.25.0](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.24.8...v4.25.0) (2026-12-28)
 
-### Summary
+### What's in this release
 
 **Sign in as another admin** now works on Strapi 5.68. Before, the version guard switched it off there, because the plugin had only been tested up to 5.67.
 
 New and optional: with `riskLookup` in `config/plugins.js`, VPN and Tor data can come from a service or list of your choice instead of the paid MaxMind database. It is off by default.
 
-### Action
+### Do I need to do anything?
 
 Update the plugin if you run Strapi 5.68 and use **Sign in as another admin**. Everything else already worked on 5.68.
 
 Nothing is required for `riskLookup`. If you set it up, it may send the IP addresses of your users to the service you choose; check your privacy policy first.
+
+### Features
+
+* **risk:** use your own risk data source and support Strapi 5.68 ([#83](https://github.com/Schero94/Magic-Sessionmanager/issues/83)) ([ee4a153](https://github.com/Schero94/Magic-Sessionmanager/commit/ee4a153e513b012d4acaf0192ece495ce2192e37))
 
 ### Added
 
