@@ -168,7 +168,7 @@
                 "name": "Does it send my users' IP addresses anywhere?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Only when location lookup uses ipapi.co (provider ipapi, or auto without a local database). Choose local-mmdb or disabled to keep IP addresses on your server."
+                  "text": "Only when location lookup uses ipapi.co (provider ipapi, or auto without a local database). Choose local-mmdb or disabled to keep IP addresses on your server. A riskLookup function that you configure yourself may also send them."
                 }
               },
               {
@@ -1371,7 +1371,7 @@ const { data, meta } = await res.json();
                   <th scope="row">Strapi</th>
                   <td>
                     5.50.0 and later 5.x (<code>@strapi/strapi ^5.50.0</code>); tested on 5.50.0 and
-                    5.67.0 (acceptance host)
+                    5.68.0 (acceptance host)
                   </td>
                 </tr>
                 <tr>
@@ -1471,7 +1471,8 @@ const { data, meta } = await res.json();
               <p>
                 Only when location lookup uses ipapi.co (provider <code>ipapi</code>, or
                 <code>auto</code> without a local database). Choose <code>local-mmdb</code> or
-                <code>disabled</code> to keep IP addresses on your server.
+                <code>disabled</code> to keep IP addresses on your server. A
+                <code>riskLookup</code> function that you configure yourself may also send them.
               </p>
             </details>
             <details>

@@ -12,7 +12,10 @@
  *   Used only as a *heuristic* for hosting and cloud networks, from a short
  *   list of well-known provider ASNs. It never detects VPNs, proxies or Tor.
  *
- * Lookups are local; no address leaves the server. Docs: installed
+ * A host can add its own source with the `riskLookup` config function
+ * (utils/risk-lookup.js). It is asked only without the Anonymous IP database.
+ *
+ * Database lookups are local; no address leaves the server. Docs: installed
  * `@maxmind/geoip2-node` 7.1 README and types (`anonymousIP()`, `asn()`,
  * `AddressNotFoundError`), https://dev.maxmind.com/geoip/docs/databases/anonymous-ip/
  * and https://dev.maxmind.com/geoip/docs/databases/asn/ (checked 2026-11-24).
@@ -26,6 +29,7 @@ const {
   readMetadata,
 } = require('../../../scripts/geoip-updater.cjs');
 const { calculateSecurityScore, getRiskLevel, noRiskData } = require('./risk-data');
+const { lookupCustomRisk } = require('./risk-lookup');
 
 const SAFE_GEOIP_DIRECTORY_LABEL = 'data/magic-sessionmanager/geoip';
 
@@ -156,14 +160,16 @@ async function readRiskRecord(kind, ip, env = process.env) {
 
 /**
  * Turns database records into the risk fields of a lookup result. The
- * Anonymous IP database is authoritative; the ASN heuristic is used only
- * without it. Field names stay those of earlier versions (`isVpn`,
- * `isProxy`, `isThreat`, ...); new: `isTor`, `isHosting`, `riskSource`.
+ * Anonymous IP database is authoritative, then comes the host's own
+ * `riskLookup`; the ASN heuristic is used only without both. Field names stay
+ * those of earlier versions (`isVpn`, `isProxy`, `isThreat`, ...); new: `isTor`,
+ * `isHosting`, `riskSource`.
  *
- * @param {{anonymous: object, asn: object}} records Results of readRiskRecord.
+ * @param {{anonymous: object, asn: object, custom?: object|null}} records Results of
+ *   readRiskRecord and, when configured, lookupCustomRisk.
  * @returns {object} Risk fields, or noRiskData() plus `_riskStatus` without a source.
  */
-function buildRiskData({ anonymous, asn }) {
+function buildRiskData({ anonymous, asn, custom = null }) {
   const asnRecord = asn?.status === 'ok' ? asn.record : null;
   const asnNumber = Number.isInteger(asnRecord?.autonomousSystemNumber)
     ? asnRecord.autonomousSystemNumber
@@ -191,6 +197,9 @@ function buildRiskData({ anonymous, asn }) {
       // MaxMind's Anonymous IP data has no "threat" category.
       isThreat: false,
     };
+  } else if (custom?.status === 'ok') {
+    riskSource = 'custom';
+    flags = { ...custom.flags };
   } else if (asn?.status === 'ok' || asn?.status === 'absent') {
     riskSource = 'asn-heuristic';
     flags = {
@@ -204,7 +213,7 @@ function buildRiskData({ anonymous, asn }) {
       isThreat: false,
     };
   } else {
-    const failed = anonymous?.status === 'error' || asn?.status === 'error';
+    const failed = [anonymous, asn, custom].some((entry) => entry?.status === 'error');
     return { ...noRiskData(), ...asnFields, _riskStatus: failed ? 'error' : 'missing' };
   }
 
@@ -219,18 +228,25 @@ function buildRiskData({ anonymous, asn }) {
 }
 
 /**
- * Looks an address up in the configured risk databases.
+ * Looks an address up in the configured risk sources.
  *
  * @param {string} ip Normalized IP address (no lookup for anything else).
  * @param {NodeJS.ProcessEnv} [env] Environment.
+ * @param {{riskLookup?: Function|null, onRiskLookupError?: (name: string) => void}} [custom]
+ *   The host's own source and a callback for its failures.
  * @returns {Promise<object>} Risk fields (see buildRiskData).
  */
-async function lookupRiskData(ip, env = process.env) {
+async function lookupRiskData(ip, env = process.env, { riskLookup, onRiskLookupError } = {}) {
   const [anonymous, asn] = await Promise.all([
     readRiskRecord('anonymous-ip', ip, env),
     readRiskRecord('asn', ip, env),
   ]);
-  return buildRiskData({ anonymous, asn });
+  const answered = anonymous.status === 'ok' || anonymous.status === 'absent';
+  const custom =
+    typeof riskLookup === 'function' && !answered
+      ? await lookupCustomRisk(riskLookup, ip, { onError: onRiskLookupError })
+      : null;
+  return buildRiskData({ anonymous, asn, custom });
 }
 
 /**
@@ -279,16 +295,22 @@ async function describeRiskDatabase(kind, env = process.env) {
  * Risk data availability on this instance (each instance reads its own files).
  *
  * @param {NodeJS.ProcessEnv} [env] Environment.
- * @returns {Promise<{available: boolean, source: string|null, anonymousIp: object, asn: object}>}
+ * @param {{riskLookup?: Function|null}} [custom] The host's own source.
+ * @returns {Promise<{available: boolean, source: string|null, anonymousIp: object, asn: object,
+ *   custom: {configured: boolean}}>}
  *   Availability for GET /geoip/status.
  */
-async function getRiskDataStatus(env = process.env) {
+async function getRiskDataStatus(env = process.env, { riskLookup } = {}) {
   const [anonymousIp, asn] = await Promise.all([
     describeRiskDatabase('anonymous-ip', env),
     describeRiskDatabase('asn', env),
   ]);
-  const source = anonymousIp.usable ? 'anonymous-ip' : asn.usable ? 'asn-heuristic' : null;
-  return { available: source !== null, source, anonymousIp, asn };
+  const configured = typeof riskLookup === 'function';
+  let source = null;
+  if (anonymousIp.usable) source = 'anonymous-ip';
+  else if (configured) source = 'custom';
+  else if (asn.usable) source = 'asn-heuristic';
+  return { available: source !== null, source, anonymousIp, asn, custom: { configured } };
 }
 
 module.exports = {

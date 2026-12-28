@@ -24,6 +24,10 @@ test('risk availability is read from the GeoIP status and never guessed', () => 
     source: null,
   });
   assert.equal(isRiskSource('asn-heuristic'), true);
+  assert.deepEqual(getRiskAvailability({ risk: { available: true, source: 'custom' } }), {
+    state: 'available',
+    source: 'custom',
+  });
   assert.equal(isRiskSource('local-mmdb'), false);
   assert.match(RISK_SETTINGS_PATH, /tab=location-data$/);
 });

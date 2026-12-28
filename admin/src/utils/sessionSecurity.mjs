@@ -85,7 +85,8 @@ const booleanOrNull = (value) => (typeof value === 'boolean' ? value : null);
  *   securityScore: number|null, riskLevel: string,
  *   isVpn: boolean|null, isProxy: boolean|null, isHosting: boolean|null,
  * }} Display facts, or null without any location fact. The ASN heuristic
- *   only sees hosting networks, so its VPN and proxy values stay null.
+ *   only sees hosting networks, so its VPN and proxy values stay null. The
+ *   host's `riskLookup` may omit proxy and hosting, so only a hit is shown.
  */
 export function normalizeGeoData(geo, fallback = {}) {
   if (!geo || typeof geo !== 'object') return null;
@@ -95,6 +96,12 @@ export function normalizeGeoData(geo, fallback = {}) {
   if (!country && !city && !timezone) return null;
 
   const riskSource = isRiskSource(geo.riskSource) ? geo.riskSource : null;
+  const detectsVpn = riskSource === 'anonymous-ip' || riskSource === 'custom';
+  // `riskLookup` may leave proxy and hosting out; then "no" would be a guess.
+  const optionalFlag = (value, detected) => {
+    if (!detected || (riskSource === 'custom' && value !== true)) return null;
+    return booleanOrNull(value);
+  };
   const rawScore =
     typeof geo.securityScore === 'number' ? geo.securityScore : fallback?.securityScore;
   const securityScore =
@@ -107,9 +114,9 @@ export function normalizeGeoData(geo, fallback = {}) {
     riskSource,
     securityScore,
     riskLevel: riskSource ? normalizeRiskLevel(geo.riskLevel) : '',
-    isVpn: riskSource === 'anonymous-ip' ? booleanOrNull(geo.isVpn) : null,
-    isProxy: riskSource === 'anonymous-ip' ? booleanOrNull(geo.isProxy) : null,
-    isHosting: riskSource ? booleanOrNull(geo.isHosting) : null,
+    isVpn: detectsVpn ? booleanOrNull(geo.isVpn) : null,
+    isProxy: optionalFlag(geo.isProxy, detectsVpn),
+    isHosting: optionalFlag(geo.isHosting, Boolean(riskSource)),
   };
 }
 

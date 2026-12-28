@@ -1,3 +1,31 @@
+## [Unreleased]
+
+### Summary
+
+**Sign in as another admin** now works on Strapi 5.68. Before, the version guard switched it off there, because the plugin had only been tested up to 5.67.
+
+New and optional: with `riskLookup` in `config/plugins.js`, VPN and Tor data can come from a service or list of your choice instead of the paid MaxMind database. It is off by default.
+
+### Action
+
+Update the plugin if you run Strapi 5.68 and use **Sign in as another admin**. Everything else already worked on 5.68.
+
+Nothing is required for `riskLookup`. If you set it up, it may send the IP addresses of your users to the service you choose; check your privacy policy first.
+
+### Added
+
+* Config option `riskLookup`, an async function `({ ip, signal }) => ({ isVpn, isTor, isProxy?, isHosting? })`. The Anonymous IP database still comes first and the ASN heuristic last. An error, a missing flag or no answer within 3 seconds counts as "no risk data" and refuses nobody. Answers are kept for one hour, failures for one minute. Lookup results name the source `'custom'`, and `GET /geoip/status` reports `risk.custom.configured`. See README, "Use your own risk source" ([#77](https://github.com/Schero94/Magic-Sessionmanager/issues/77)).
+
+### Fixed
+
+* The version guard of **Sign in as another admin** allows Strapi 5.50 to 5.68 (before: 5.50 to 5.67). The Strapi admin files it relies on were compared with 5.67.0: `reducer.mjs`, `getFetchClient.mjs` and `StrapiApp.mjs` are identical. `features/Auth.mjs` and `core/store/configure.mjs` only add the current page to the login URL when a session ends, which the feature does not use.
+
+### Changed
+
+* Runtime dependencies are raised to their current versions: `sanitize-html` 2.19.0. Each was at least seven days old, and its npm registry signature was verified.
+* Development and CI run on Strapi 5.68.0 (`@strapi/strapi`, `@strapi/plugin-users-permissions`, `@strapi/plugin-graphql`) and `@strapi/design-system`/`@strapi/icons` 2.7.0, the versions the Strapi 5.68 admin ships. Peer ranges are unchanged, so older supported Strapi versions keep working.
+* Releases are built with semantic-release 26 and its current plugins on Node.js 26. This concerns the release job only; the Node.js range of the plugin is unchanged.
+
 ## [4.24.8](https://github.com/Schero94/Magic-Sessionmanager/compare/v4.24.7...v4.24.8) (2026-12-22)
 
 ### What's in this release

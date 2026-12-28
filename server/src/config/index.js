@@ -37,6 +37,11 @@ module.exports = {
     geoIpDatabasePath: process.env.MAGIC_SESSIONMANAGER_GEOIP_DATABASE || '',
     geoLookupFailureMode: 'auto',
 
+    // Optional risk source: `async ({ ip, signal }) => ({ isVpn, isTor, isProxy?,
+    // isHosting? })`. Off by default, because it may send addresses to another
+    // service; see README "Use your own risk source".
+    riskLookup: null,
+
     enableEmailAlerts: false,
     alertOnSuspiciousLogin: true,
     alertOnNewLocation: true,
@@ -98,6 +103,13 @@ module.exports = {
       !['auto', 'allow', 'block'].includes(config.geoLookupFailureMode)
     ) {
       throw new Error('geoLookupFailureMode must be one of: auto, allow, block');
+    }
+    if (
+      config.riskLookup !== undefined &&
+      config.riskLookup !== null &&
+      typeof config.riskLookup !== 'function'
+    ) {
+      throw new Error('riskLookup must be a function');
     }
     // Frontend hand-off of impersonation (4.20): https URL on an allow-list.
     validateImpersonationConfig(config.impersonation, {

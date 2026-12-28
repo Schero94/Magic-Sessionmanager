@@ -6,7 +6,7 @@
  */
 
 /** Risk sources the server can report. */
-export const RISK_SOURCES = Object.freeze(['anonymous-ip', 'asn-heuristic']);
+export const RISK_SOURCES = Object.freeze(['anonymous-ip', 'custom', 'asn-heuristic']);
 
 /** Path of the settings tab that sets up risk data. */
 export const RISK_SETTINGS_PATH = '/settings/magic-sessionmanager/general?tab=location-data';
