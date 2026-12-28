@@ -342,9 +342,15 @@ jobs:
           SESSION_HTTP_MODE=refresh node --test tests/isolated-http-access.test.js
 
   strapi-floor:
-    name: Real Strapi HTTP suites on the peer floor (Strapi 5.50.0)
+    name: Real Strapi HTTP suites on older Strapi (${{ matrix.strapi }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The peer floor and the two minors before the acceptance version. Move
+        # the last two along with every new Strapi minor.
+        strapi: ['5.50.0', '5.66.0', '5.67.0']
 
     steps:
       - name: Checkout code
@@ -366,19 +372,21 @@ jobs:
       # package.json peers: @strapi/strapi and @strapi/plugin-users-permissions ^5.50.0.
       # 5.50.0 added sessionManager listSessions/revokeSessionById and admin session
       # metadata; the suites below fail on 5.49.0 and older.
-      - name: Install the Strapi 5.50.0 floor host
+      - name: Install the Strapi ${{ matrix.strapi }} host
+        env:
+          STRAPI_VERSION: ${{ matrix.strapi }}
         run: |
           mkdir -p "$RUNNER_TEMP/strapi-floor"
           cd "$RUNNER_TEMP/strapi-floor"
           echo '{"name":"strapi-floor-host","version":"0.0.0","private":true}' > package.json
-          npm install --no-audit --no-fund --legacy-peer-deps @strapi/strapi@5.50.0 @strapi/plugin-users-permissions@5.50.0 @strapi/plugin-graphql@5.50.0 better-sqlite3@13 jsonwebtoken
+          npm install --no-audit --no-fund --legacy-peer-deps "@strapi/strapi@$STRAPI_VERSION" "@strapi/plugin-users-permissions@$STRAPI_VERSION" "@strapi/plugin-graphql@$STRAPI_VERSION" better-sqlite3@13 jsonwebtoken
           for pkg in strapi core admin plugin-users-permissions plugin-graphql; do
             version=$(node -p "require('./node_modules/@strapi/$pkg/package.json').version")
             echo "@strapi/$pkg $version"
-            test "$version" = 5.50.0
+            test "$version" = "$STRAPI_VERSION"
           done
 
-      - name: HTTP suites on Strapi 5.50.0
+      - name: HTTP suites on Strapi ${{ matrix.strapi }}
         env:
           SESSION_HTTP_REQUIRED: '1'
           SESSION_HTTP_STRAPI_NODE_MODULES: ${{ runner.temp }}/strapi-floor/node_modules
