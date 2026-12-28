@@ -136,7 +136,8 @@ const RiskDatabase = ({ id, title, shortName, description, entry, form, lookupOf
  * hosting signals. Location providers have none, so "Reject suspicious
  * sign-ins", security scoring and the risk alerts depend on this card.
  * Downloads use the MaxMind credentials of the card above; the license key
- * never reaches the browser. Lookups stay on this server.
+ * never reaches the browser. Database lookups stay on this server; the
+ * host's own `riskLookup` function is named when it is the source.
  *
  * @param {{ form: ReturnType<typeof import('./hooks/useSettingsForm').useSettingsForm> }} props Settings form.
  * @returns {import('react').ReactElement} Risk data card.
@@ -148,6 +149,7 @@ const RiskDataCard = ({ form }) => {
   const risk = getRiskAvailability(geoIp.status);
   const sourceLabels = {
     'anonymous-ip': t('settings.config.risk.source.anonymousIp', 'Anonymous IP database'),
+    custom: t('settings.config.risk.source.custom', 'Your own lookup (riskLookup)'),
     'asn-heuristic': t('settings.config.risk.source.asn', 'ASN heuristic'),
   };
 
@@ -176,6 +178,15 @@ const RiskDataCard = ({ form }) => {
         <RequiresNotice>
           {t('settings.config.requires.geolocation', 'Requires IP location lookup')}
         </RequiresNotice>
+      ) : null}
+
+      {risk.source === 'custom' ? (
+        <ReadableText variant="pi" textColor="neutral800" tag="p">
+          {t(
+            'settings.config.risk.custom.note',
+            'Risk data comes from the riskLookup function in the plugin configuration. It may send IP addresses to another service. The Anonymous IP database takes precedence once it is downloaded.'
+          )}
+        </ReadableText>
       ) : null}
 
       <EqualGrid columns={2} stackBelow="medium" gap={4}>

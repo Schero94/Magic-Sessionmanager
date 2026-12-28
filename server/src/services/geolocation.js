@@ -595,10 +595,10 @@ module.exports = ({ strapi }) => ({
 
   /**
    * Adds risk data (VPN, proxy, Tor, hosting) from the local risk databases
-   * to a location result. Location providers have none; without a risk
-   * database the result keeps noRiskData(). The lookup is local, so no
-   * address leaves the server. The ASN database also fills `asn` and `org`
-   * when the location provider gave none.
+   * or the host's `riskLookup` function to a location result. Location
+   * providers have none; without a source the result keeps noRiskData().
+   * Database lookups are local; only `riskLookup` can send an address on. The
+   * ASN database also fills `asn` and `org` when the location provider gave none.
    *
    * @param {object} result Location lookup result.
    * @param {string} lookupIp Normalized, validated IP address.
@@ -607,7 +607,12 @@ module.exports = ({ strapi }) => ({
   async withRiskData(result, lookupIp) {
     if (!result || typeof result !== 'object') return result;
     try {
-      const { asn, org, ...risk } = await lookupRiskData(lookupIp);
+      const { asn, org, ...risk } = await lookupRiskData(lookupIp, process.env, {
+        riskLookup: strapi.config?.get?.('plugin::magic-sessionmanager.riskLookup'),
+        // The name only: a message could hold the address or an API key.
+        onRiskLookupError: (name) =>
+          strapi.log.warn('[magic-sessionmanager/geolocation] riskLookup failed:', name),
+      });
       if (risk._riskStatus === 'error') {
         strapi.log.warn('[magic-sessionmanager/geolocation] Risk database lookup failed');
       }

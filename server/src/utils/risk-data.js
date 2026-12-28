@@ -13,7 +13,7 @@
  */
 
 /** Risk sources the plugin knows. `null` means "no risk data". */
-const RISK_SOURCES = Object.freeze(['anonymous-ip', 'asn-heuristic']);
+const RISK_SOURCES = Object.freeze(['anonymous-ip', 'custom', 'asn-heuristic']);
 
 /** Score below which a sign-in counts as suspicious (alerts, `login.suspicious`). */
 const SUSPICIOUS_SCORE_BELOW = 70;

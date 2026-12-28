@@ -208,8 +208,11 @@ module.exports = ({ strapi, updateGeoIpDatabase: updateDatabase = updateGeoIpDat
           instance: getHostFingerprint(),
           // VPN, proxy and Tor detection needs a dedicated risk data source.
           // The location providers (ipapi.co, GeoLite2 City/Country) have
-          // none; the local Anonymous IP or ASN database is reported here.
-          risk: await getRiskDataStatus(),
+          // none; the local Anonymous IP or ASN database, or the host's
+          // `riskLookup` function, is reported here.
+          risk: await getRiskDataStatus(process.env, {
+            riskLookup: strapi.config?.get?.('plugin::magic-sessionmanager.riskLookup'),
+          }),
         },
       });
     } catch (error) {
